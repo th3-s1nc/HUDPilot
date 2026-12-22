@@ -3,6 +3,7 @@ package io.github.th3s1nc.osmandhudbridge
 import io.github.th3s1nc.osmandhudbridge.limit.Tx
 import io.github.th3s1nc.osmandhudbridge.pilot.BrouterCmd
 import io.github.th3s1nc.osmandhudbridge.pilot.Geo
+import io.github.th3s1nc.osmandhudbridge.pilot.Guide
 import io.github.th3s1nc.osmandhudbridge.pilot.GpxRoute
 import io.github.th3s1nc.osmandhudbridge.pilot.PilotAreas
 import io.github.th3s1nc.osmandhudbridge.pilot.PilotRoute
@@ -174,6 +175,44 @@ class PilotModelTest {
         val b = Replan.remaining(r, wps, 900, 48.0085, 11.002)
         assertEquals(2, b.size)
         assertEquals(48.009, b[1].lat, 1e-9)
+    }
+
+    @Test fun neuplanungOhneFormpunkteUndMitUnbesuchtenZwischenzielen() {
+        // Start, Formpunkt, Zwischenziel (Pass), Zwischenziel (Eis), Ziel
+        val wps = listOf(
+            Waypoint(48.0, 11.0), Waypoint(48.002, 11.0, false, "Form"), Waypoint(48.004, 11.0, true, "Pass"),
+            Waypoint(48.007, 11.0, true, "Eis"), Waypoint(48.009, 11.0)
+        )
+        val a = Replan.remainingUnvisited(wps, emptySet(), 48.0015, 11.001)
+        assertEquals(listOf("Position", "Pass", "Eis", ""), a.map { it.name })   // Formpunkt weg
+        assertFalse(a.last().visit)
+        // Pass angefahren: bleibt nur noch das Eis. Auch wenn man auf der alten Strecke längst weiter ist, zählt nur die Nähe.
+        val seen = HashSet<String>()
+        Replan.markVisited(wps, seen, 48.0041, 11.0)
+        assertEquals(1, seen.size)
+        assertEquals(listOf("Position", "Eis", ""), Replan.remainingUnvisited(wps, seen, 48.006, 11.0).map { it.name })
+    }
+
+    @Test fun zwischenzielZaehltErstAbDerNaehe() {
+        val wps = listOf(Waypoint(48.0, 11.0), Waypoint(48.004, 11.0, true, "Pass"), Waypoint(48.009, 11.0))
+        val seen = HashSet<String>()
+        Replan.markVisited(wps, seen, 48.0059, 11.0)      // etwa 210 m daneben
+        assertTrue(seen.isEmpty())
+        Replan.markVisited(wps, seen, 48.0045, 11.0)      // etwa 55 m
+        assertEquals(1, seen.size)
+        // Das Ziel selbst wird nie als "angefahren" gemerkt
+        Replan.markVisited(wps, seen, 48.009, 11.0)
+        assertEquals(1, seen.size)
+    }
+
+    @Test fun guideMerktAngefahreneZwischenzieleUeberNeuberechnungenHinweg() {
+        val r = route()
+        val wps = listOf(Waypoint(48.0, 11.0), Waypoint(48.007, 11.0, true, "Pass"), Waypoint(48.009, 11.0))
+        val g = Guide(r, wps)
+        g.update(48.0, 11.0)
+        assertEquals(listOf("Position", "Pass", ""), g.remainingWaypoints(48.001, 11.0).map { it.name })
+        g.update(48.0068, 11.0)   // am Pass vorbei
+        assertEquals(listOf("Position", ""), g.remainingWaypoints(48.0075, 11.0).map { it.name })
     }
 
     @Test fun geoRichtungUndAbstand() {

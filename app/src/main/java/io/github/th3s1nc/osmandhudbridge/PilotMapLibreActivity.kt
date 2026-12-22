@@ -59,6 +59,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import io.github.th3s1nc.osmandhudbridge.limit.Tx
 import io.github.th3s1nc.osmandhudbridge.pilot.Guide
+import io.github.th3s1nc.osmandhudbridge.pilot.RouteTrim
 import io.github.th3s1nc.osmandhudbridge.pilot.Hazard
 import io.github.th3s1nc.osmandhudbridge.pilot.HazardKind
 import io.github.th3s1nc.osmandhudbridge.pilot.MapHazards
@@ -487,8 +488,20 @@ class PilotMapLibreActivity : AppCompatActivity(), PilotNav.Listener {
         val s = src("route-src") ?: return
         val r = curRoute
         if (r == null || r.points.size < 2) s.setGeoJson(FeatureCollection.fromFeatures(emptyList<Feature>()))
-        else s.setGeoJson(Feature.fromGeometry(LineString.fromLngLats(r.points.map { Point.fromLngLat(it.lon, it.lat) })))
+        else {
+            // Während der Navigation nur der Teil vor dir; hinter dem Pfeil zeigt die Karte wieder die normale Straße.
+            val done = if (PilotNav.guiding && !freshRoute) (lastState?.progressM ?: 0) else 0
+            freshRoute = false
+            trimmedAtM = done
+            val pts = if (done > 0) RouteTrim.remaining(r.points, r.cumM, done) else r.points
+            s.setGeoJson(Feature.fromGeometry(LineString.fromLngLats(pts.map { Point.fromLngLat(it.lon, it.lat) })))
+        }
     }
+
+    /** Fahrstrecke, bei der die gezeichnete Route zuletzt abgeschnitten wurde. */
+    private var trimmedAtM = 0
+    /** Nach einer Neuberechnung zählt der alte Fortschritt nicht mehr: die neue Route wird einmal ganz gezeichnet. */
+    private var freshRoute = false
 
     /** Baustellen und Sperrungen als Linien: rot gesperrt, orange eingeschränkt, gelb Arbeiten. */
     private fun pushBaustellen() {
@@ -1699,6 +1712,9 @@ class PilotMapLibreActivity : AppCompatActivity(), PilotNav.Listener {
             },
             MRow("↱", Tx.t("Danach-Hinweis", "Then-hint"), chevron = false, sw = optThen) {
                 optThen = !optThen; prefs.edit().putBoolean("ov_then", optThen).apply(); refreshOverlay(); menuNav()
+            },
+            MRow("⤼", Tx.t("Zwischenziel Auto-Skip", "Waypoint auto-skip"), chevron = false, sw = prefs.getBoolean("auto_skip", false)) {
+                prefs.edit().putBoolean("auto_skip", !prefs.getBoolean("auto_skip", false)).apply(); menuNav()
             },
             MRow("♪", Tx.t("Sprachansagen …", "Voice guidance …")) { closeMenu(); chooseVoice { menuNav() } },
             MRow("≋", Tx.t("Ansage-Häufigkeit", "Announcement frequency"), value = if (many) Tx.t("viele", "many") else Tx.t("normal", "normal")) {
@@ -3503,12 +3519,14 @@ class PilotMapLibreActivity : AppCompatActivity(), PilotNav.Listener {
     override fun onGuide(state: Guide.State) {
         lastState = state
         hintOverride = null
+        if (PilotNav.guiding && Math.abs(state.progressM - trimmedAtM) >= RouteTrim.STEP_M) pushRoute()
         if (PilotNav.simulated) onPosition(PilotNav.lastLat, PilotNav.lastLon, PilotNav.lastHeading?.toFloat(), simSpeed.toFloat())
         else if (PilotNav.coasting) onPosition(PilotNav.lastLat, PilotNav.lastLon, PilotNav.lastHeading?.toFloat(), PilotNav.lastSpeedKmh, logIt = true, estimated = true)   // Tunnel: Pfeil läuft auf der Route weiter
         else refreshOverlay()
     }
 
     override fun onRerouted(route: PilotRoute) {
+        freshRoute = true
         showRoute(route)
         if (PilotNav.simulated) {
             sim = newSim(route)
@@ -3531,6 +3549,7 @@ class PilotMapLibreActivity : AppCompatActivity(), PilotNav.Listener {
         simRunning = false
         sim = null
         ticker.removeCallbacks(simTick)
+        if (PilotNav.simulated) { freshRoute = true; pushRoute() }
         if (!PilotNav.simulated) {
             // Navigation zu Ende (Ziel erreicht oder beendet): Ziel und Route weg, Karte folgt wieder dem Standort.
             // Nach einer Simulation bleibt die Route stehen (Vorschau), damit man sie nochmal abspielen oder echt starten kann.
@@ -3590,6 +3609,7 @@ class PilotMapLibreActivity : AppCompatActivity(), PilotNav.Listener {
         checkRegionUpdates()
         Baustellen.loadCached(this); pushBaustellen()
         Baustellen.refresh(this) { ch -> if (ch) runOnUiThread { if (!isFinishing && !isDestroyed) { pushBaustellen(); refreshSheet() } } }
+        RegionSync.syncCamerasRemote(this)
         AutoSync.onOpen(this) { o ->
             when (o) {
                 is AutoSync.Outcome.Restored -> { Toast.makeText(this, Tx.t("Einstellungen vom Server übernommen.", "Settings taken from the server."), Toast.LENGTH_SHORT).show(); recreate() }
@@ -3647,8 +3667,8 @@ class PilotMapLibreActivity : AppCompatActivity(), PilotNav.Listener {
         /** Wo auf dem Bildschirm die eigene Position sitzt (von oben gerechnet): unten, damit man mehr von der Strecke voraus sieht. */
         const val CENTER_Y = 0.72f
 
-        /** Querformat: Position etwas rechts von der Mitte (links steht die Abbiegeanzeige) und weiter unten. */
-        const val CENTER_X_LAND = 0.60f
+        /** Querformat ohne Navigation: Position mittig zwischen links und rechts (bei Navigation mittig zwischen linkem Rand und Hinweiskarte) und weiter unten. */
+        const val CENTER_X_LAND = 0.50f
         const val CENTER_Y_LAND = 0.68f
 
         /** Querformat bei Navigation: Höhe des Trennstrichs zwischen ANKUNFT und VERBLEIBEND (ca. 70 % von oben). */

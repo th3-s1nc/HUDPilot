@@ -16,7 +16,7 @@ object PilotRouter {
     fun missingTiles(ctx: Context, wps: List<Waypoint>): List<String> =
         PilotTiles.along(wps.map { it.lat to it.lon }).filter { !PilotStore.hasTile(ctx, it) }
 
-    fun compute(ctx: Context, wps: List<Waypoint>, profileId: String, maxMs: Long = 120_000L, startDirection: Int = -1): Outcome {
+    fun compute(ctx: Context, wps: List<Waypoint>, profileId: String, maxMs: Long = 120_000L, startDirection: Int = -1, avoidSet: Avoid.Set? = null): Outcome {
         if (wps.size < 2) return Outcome.Failed(Tx.t("Es fehlen Punkte: mindestens Start und Ziel.", "Points are missing: at least start and destination."))
         PilotStore.ensureProfiles(ctx)
         val missing = missingTiles(ctx, wps)
@@ -24,7 +24,7 @@ object PilotRouter {
             return Outcome.Failed(Tx.t("Routendaten fehlen: ${missing.joinToString(", ")}", "Route data missing: ${missing.joinToString(", ")}"), missing)
         }
         if (!File(PilotStore.profilePath(ctx, profileId)).isFile) return Outcome.Failed(Tx.t("Profil nicht gefunden.", "Profile not found."))
-        val profile = File(PilotStore.variantPath(ctx, profileId, PilotSession.avoid(ctx)))
+        val profile = File(PilotStore.variantPath(ctx, profileId, avoidSet ?: PilotSession.avoid(ctx)))
         val lats = DoubleArray(wps.size) { wps[it].lat }
         val lons = DoubleArray(wps.size) { wps[it].lon }
         val visit = BooleanArray(wps.size) { wps[it].visit }

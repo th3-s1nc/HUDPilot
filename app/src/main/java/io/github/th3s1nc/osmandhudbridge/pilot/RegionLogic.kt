@@ -108,6 +108,52 @@ object RegionLogic {
 
     /** Range-Header für Fortsetzen: ab [have] Bytes. */
     fun rangeHeader(have: Long): String? = if (have > 0) "bytes=$have-" else null
+
+    // ---- Blitzerliste vom Server (auch unterwegs) ----
+    const val CAM_CHECK_MS = 6 * 3600_000L
+    const val CAM_RETRY_MS = 15 * 60_000L
+
+    /** Gehört die Adresse zu einem Gerät im eigenen Netz (Heimnetz)? Nur dort ist unverschlüsseltes http für Zugangsdaten vertretbar. */
+    fun isLocalHost(url: String): Boolean {
+        val host = try { java.net.URI(url.trim()).host?.lowercase() } catch (_: Exception) { null } ?: return false
+        if (host == "localhost" || !host.contains('.')) return true
+        if (host.endsWith(".local") || host.endsWith(".lan") || host.endsWith(".home.arpa") || host.endsWith(".fritz.box")) return true
+        val p = host.split('.')
+        if (p.size == 4 && p.all { it.isNotEmpty() && it.length <= 3 && it.all { c -> c.isDigit() } }) {
+            val a = p[0].toInt(); val b = p[1].toInt()
+            return a == 10 || a == 127 || (a == 192 && b == 168) || (a == 172 && b in 16..31) || (a == 169 && b == 254)
+        }
+        return false
+    }
+
+    enum class CamPlan { GO, NO_URL, NO_PROFILE, NEEDS_HTTPS, TOO_SOON }
+
+    /** Soll die App jetzt die Blitzerliste beim Server nachsehen? Zugangsdaten gehen nur über https, außer im eigenen Netz. */
+    fun cameraPlan(url: String, hasProfile: Boolean, lastCheckMs: Long, nowMs: Long, force: Boolean = false): CamPlan = when {
+        url.isEmpty() -> CamPlan.NO_URL
+        !hasProfile -> CamPlan.NO_PROFILE
+        !force && lastCheckMs > 0L && nowMs - lastCheckMs in 0 until CAM_CHECK_MS -> CamPlan.TOO_SOON
+        !url.trim().lowercase().startsWith("https://") && !isLocalHost(url) -> CamPlan.NEEDS_HTTPS
+        else -> CamPlan.GO
+    }
+
+    /** Darf die Liste vom Server die vorhandene Liste still ersetzen? Eine selbst importierte Liste bleibt unangetastet. */
+    fun cameraMayReplace(listExists: Boolean, ownImportFiles: Int, serverStandMs: Long): Boolean =
+        !listExists || (ownImportFiles <= 0 && serverStandMs > 0L)
+
+    enum class CamState { SERVER, IMPORTED, NO_URL, NO_PROFILE, EMPTY }
+
+    /** Was die Status-Zeile "Blitzer" zeigt: Liste vom Server (mit Stand), selbst importiert, oder keine (mit Grund). */
+    fun cameraState(count: Int, importFiles: Int, hasUrl: Boolean, hasProfile: Boolean): CamState = when {
+        count > 0 && importFiles > 0 -> CamState.IMPORTED
+        count > 0 -> CamState.SERVER
+        !hasUrl -> CamState.NO_URL
+        !hasProfile -> CamState.NO_PROFILE
+        else -> CamState.EMPTY
+    }
+
+    /** Erlaubter Stand für die nächste Prüfung nach einem Fehlversuch: in 15 Minuten wieder versuchen statt erst in 6 Stunden. */
+    fun cameraCheckAfterFailure(nowMs: Long): Long = nowMs - (CAM_CHECK_MS - CAM_RETRY_MS)
 }
 
 /** Eintrag der POI-Dateien vom Server (Zeilen: art \t name \t lat \t lon \t strasse \t ort). */

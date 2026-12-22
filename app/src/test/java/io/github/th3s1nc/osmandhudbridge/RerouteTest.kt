@@ -72,8 +72,9 @@ class RerouteTest {
 
     private fun plan(
         wps: List<Waypoint>, baseS: List<Double?>, head: Int? = heading, oldRoute: PilotRoute = old,
+        rejoin: Boolean = true, autoSkip: Boolean = true,
         compute: (List<Waypoint>) -> PilotRoute?
-    ) = RerouteLogic.plan(oldRoute, 1000, pos.lat, pos.lon, head, wps, baseS, compute) { _, _ -> }
+    ) = RerouteLogic.plan(oldRoute, 1000, pos.lat, pos.lon, head, wps, baseS, rejoin, autoSkip, compute) { _, _ -> }
 
     @Test fun kurzesStueckInFahrtrichtungWirdGenommen() {
         val r = plan(listOf(pos, ziel), listOf(null, null)) { w ->
@@ -178,4 +179,52 @@ class RerouteTest {
         assertEquals(listOf(via, via2), r!!.skipped)
         assertEquals(listOf(pos, ziel), r.wps)
     }
+    // ---- Standard seit 0.42.14: von hier zum nächsten Ziel, kein Weg zurück auf die alte Route, kein Auto-Skip ----
+
+    @Test fun standardRechnetVonHierZumZielOhneWiedereinstieg() {
+        val namen = ArrayList<String>()
+        val r = plan(listOf(pos, ziel), listOf(null, null), rejoin = false, autoSkip = false) { w ->
+            namen.add(w.last().name); road(north(w[0].lat, w[1].lat), intArrayOf(0, 100), 100)
+        }
+        assertNotNull(r)
+        assertEquals("volle Route", r!!.how)
+        assertFalse("kein Versuch, auf die alte Route zu kommen: $namen", namen.contains("Wiedereinstieg"))
+        assertEquals(1, namen.size)
+    }
+
+    @Test fun standardOhneWiedereinstiegAuchBeiLangerAlterRoute() {
+        // Alte Route ist lang genug, dass früher ein Wiedereinstieg möglich war
+        var einstieg = 0
+        plan(listOf(pos, ziel), listOf(null, null), rejoin = false, autoSkip = false) { w ->
+            if (w.last().name == "Wiedereinstieg") einstieg++
+            road(north(w[0].lat, w[1].lat), intArrayOf(0, 100), 100)
+        }
+        assertEquals(0, einstieg)
+    }
+
+    @Test fun standardWendetNie() {
+        val r = plan(listOf(pos, ziel), listOf(null, null), rejoin = false, autoSkip = false) { w -> road(uTurn(w[0].lat, w[1].lat), intArrayOf(0, 100), 100) }
+        assertNull(r)   // lieber weiterfahren, als umzudrehen
+    }
+
+    @Test fun ohneAutoSkipBleibtDasZwischenzielAuchBeiGrossemUmweg() {
+        // geplant waren 600 s, jetzt 2700 s: 35 min länger. Ohne Auto-Skip wird es trotzdem angefahren.
+        val r = plan(listOf(pos, via, ziel), listOf(null, 600.0, null), oldRoute = shortOld, rejoin = false, autoSkip = false) { w ->
+            road(north(w[0].lat, w[w.size - 1].lat), intArrayOf(0, 450, 599), 3600)
+        }
+        assertNotNull(r)
+        assertTrue(r!!.skipped.isEmpty())
+        assertEquals(3, r.wps.size)
+    }
+
+    @Test fun mitAutoSkipWirdDasZwischenzielBeiGrossemUmwegUebersprungen() {
+        val r = plan(listOf(pos, via, ziel), listOf(null, 600.0, null), oldRoute = shortOld, rejoin = false, autoSkip = true) { w ->
+            if (w.size == 3) road(north(w[0].lat, w[2].lat), intArrayOf(0, 450, 599), 3600)
+            else road(north(w[0].lat, w[1].lat), intArrayOf(0, 100), 1000)
+        }
+        assertNotNull(r)
+        assertEquals(1, r!!.skipped.size)
+        assertEquals(2, r.wps.size)
+    }
+
 }

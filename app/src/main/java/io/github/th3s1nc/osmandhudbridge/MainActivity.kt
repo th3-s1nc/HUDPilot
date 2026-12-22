@@ -1,5 +1,6 @@
 package io.github.th3s1nc.osmandhudbridge
 
+import io.github.th3s1nc.osmandhudbridge.pilot.RegionLogic.CamState
 import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothDevice
@@ -106,6 +107,7 @@ class MainActivity : AppCompatActivity() {
         super.onStart()
         try { autoOverlayShow() } catch (_: Exception) { }
         io.github.th3s1nc.osmandhudbridge.pilot.Baustellen.refresh(this)
+        io.github.th3s1nc.osmandhudbridge.pilot.RegionSync.syncCamerasRemote(this)
         pendingHud?.let { on ->
             pendingHud = null
             setHud(on)
@@ -1402,7 +1404,7 @@ class MainActivity : AppCompatActivity() {
         }.start()
     }
 
-    /** Status-Zeilen (Punkt, Name, Wert): Benachrichtigungszugriff, Server, Straßendaten, Baustellen. Läuft mit refreshLive. */
+    /** Status-Zeilen (Punkt, Name, Wert): Benachrichtigungszugriff, Baustellen, Blitzer. Läuft mit refreshLive. */
     private fun updateStatusRows() {
         updateStorage()
         val box = findViewById<LinearLayout>(R.id.boxStatusRows) ?: return
@@ -1426,12 +1428,6 @@ class MainActivity : AppCompatActivity() {
         row(conn, Tx.t("Benachrichtigungszugriff", "Notification access"),
             when { conn -> Tx.t("Verbunden", "Connected"); granted -> Tx.t("Erlaubt, aber nicht verbunden. Tippen: aus- und einschalten", "Allowed but not connected. Tap: switch off and on") + (if (!batteryIgnored()) Tx.t(" · Tipp: Schalter „Akku-Optimierung aus“ einschalten, sonst beendet das Handy den Dienst", " · Tip: switch on „Battery optimisation off“, otherwise the phone stops the service") else "") + Tx.t(" · Tipp: in den Handy-Einstellungen für diese App Autostart erlauben und den Schlafmodus ausnehmen", " · Tip: in the phone settings allow autostart for this app and exclude it from sleep"); else -> Tx.t("Fehlt. Tippen zum Einschalten", "Missing. Tap to switch on") },
             if (conn) null else { { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } })
-        val home = io.github.th3s1nc.osmandhudbridge.pilot.RegionSync.homeUrl(this); val away = io.github.th3s1nc.osmandhudbridge.pilot.RegionSync.awayUrl(this)
-        val has = io.github.th3s1nc.osmandhudbridge.pilot.ServerProfile.has(this)
-        row(if (home.isNotEmpty() || away.isNotEmpty()) has else null, Tx.t("Server", "Server"),
-            when { home.isEmpty() && away.isEmpty() -> Tx.t("Nicht eingerichtet", "Not set up"); has -> Tx.t("Eingerichtet, Profil gewählt", "Set up, profile chosen"); else -> Tx.t("Adresse da, Profil fehlt", "Address set, profile missing") }) {
-            startActivity(Intent(this, ServerActivity::class.java))
-        }
         val bs = io.github.th3s1nc.osmandhudbridge.pilot.Baustellen
         if (bs.sites.isEmpty() && bs.stand == 0L) bs.loadCached(this)
         val df = java.text.SimpleDateFormat("dd.MM. HH:mm", java.util.Locale.GERMANY)
@@ -1441,6 +1437,24 @@ class MainActivity : AppCompatActivity() {
             else Tx.t("Noch keine Daten · Tippen: neu laden", "No data yet · tap to reload")) {
             bs.refresh(this, force = true)
             Toast.makeText(this, Tx.t("Lade Baustellen …", "Loading roadworks …"), Toast.LENGTH_SHORT).show()
+        }
+        val rs = io.github.th3s1nc.osmandhudbridge.pilot.RegionSync
+        val camCount = prefs.getInt(BridgeService.KEY_CAM_LIST_COUNT, 0)
+        val camFiles = prefs.getInt(BridgeService.KEY_CAM_LIST_FILES, 0)
+        val camStand = rs.cameraStandMs(this)
+        val camState = io.github.th3s1nc.osmandhudbridge.pilot.RegionLogic.cameraState(camCount, camFiles, rs.homeUrl(this).isNotEmpty() || rs.awayUrl(this).isNotEmpty(), io.github.th3s1nc.osmandhudbridge.pilot.ServerProfile.has(this))
+        row(when (camState) { CamState.SERVER, CamState.IMPORTED -> true; else -> null }, Tx.t("Blitzer", "Speed cameras"),
+            when (camState) {
+                CamState.SERVER -> if (camStand > 0) Tx.t("Stand ", "As of ") + df.format(java.util.Date(camStand)) + " · " + camCount else "$camCount"
+                CamState.IMPORTED -> "Imported · $camCount"
+                CamState.NO_URL -> "No list · " + Tx.t("kein Server eingerichtet", "no server set up")
+                CamState.NO_PROFILE -> "No list · " + Tx.t("kein Profil gewählt", "no profile chosen")
+                CamState.EMPTY -> "No list · " + Tx.t("Tippen: vom Server holen", "tap to fetch from server")
+            }) {
+            if (camState == CamState.EMPTY || camState == CamState.SERVER) {
+                rs.syncCamerasRemote(this, force = true)
+                Toast.makeText(this, Tx.t("Prüfe Blitzerliste …", "Checking camera list …"), Toast.LENGTH_SHORT).show()
+            } else if (camState != CamState.IMPORTED) startActivity(Intent(this, ServerActivity::class.java))
         }
     }
 

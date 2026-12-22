@@ -119,6 +119,7 @@ object PilotNav {
                 Tx.t("Hinweise", "instructions") + ", ${wps.size} " + Tx.t("Wegpunkte", "waypoints") + ", " +
                 Tx.t("Profil ", "profile ") + profile + if (simulate) Tx.t(", Simulation", ", simulation") else ""
         )
+        for (l in HintAudit.lines(route)) BridgeBus.log(l)
         if (!simulate) io.github.th3s1nc.osmandhudbridge.nav.Automation.onNavStarted(context)
     }
 
@@ -290,6 +291,12 @@ object PilotNav {
 
     private fun wpKey(w: Waypoint) = String.format(java.util.Locale.ROOT, "%.5f,%.5f", w.lat, w.lon)
 
+    /** Aktive Meiden-Einstellungen als Text für das Protokoll (mit Planer-Überschreibung). */
+    private fun avoidText(c: android.content.Context): String {
+        val s = PilotSession.avoid(c)
+        return if (s.none()) Tx.t("nichts", "nothing") else Avoid.KEYS.filter { s.has(it) }.joinToString(", ") { Avoid.label(it) }
+    }
+
     private fun reroute(g: Guide, lat: Double, lon: Double, nowMs: Long, heading: Int?) {
         val c = ctx ?: return
         val old = g.route
@@ -304,11 +311,11 @@ object PilotNav {
             if (!viaBase.containsKey(key)) RerouteLogic.secondsTo(old, k)?.let { viaBase[key] = (it - fromProgressS).coerceAtLeast(0.0) }
         }
         val baseS: List<Double?> = wps.mapIndexed { i, w -> if (i == 0) null else viaBase[wpKey(w)] }
-        val hasTarget = RouteSplice.target(old, progress) != null
-        ctx?.let { GpsLog.event(it, "Neuberechnung gestartet" + if (hasTarget) " (Wiedereinstieg möglich)" else " (volle Route)") }
+        val autoSkip = c.getSharedPreferences("pilot_ui", android.content.Context.MODE_PRIVATE).getBoolean("auto_skip", false)
+        ctx?.let { GpsLog.event(it, "Neuberechnung gestartet (von hier zum nächsten Ziel" + (if (autoSkip) ", Auto-Skip an" else "") + ")") }
         BridgeBus.log(
             Tx.t("Neuberechnung gestartet: ", "Recalculation started: ") + "${wps.size} " + Tx.t("Wegpunkte", "waypoints") +
-                (if (hasTarget) Tx.t(", Wiedereinstieg möglich", ", rejoin possible") else "") +
+                (if (autoSkip) ", Auto-Skip" else "") +
                 Tx.t(", nächste Wartezeit ", ", next wait ") + "${g.cooldownMs() / 1000} s" +
                 (if (heading != null) Tx.t(", Fahrtrichtung $heading°", ", heading $heading°") else "")
         )
@@ -322,13 +329,20 @@ object PilotNav {
             val notes = ArrayList<String>()
             val plan = RerouteLogic.plan(
                 old, progress, lat, lon, heading, wps, baseS,
+                rejoin = false, autoSkip = autoSkip,
                 compute = { list ->
                     when (val o = PilotRouter.compute(c, list, profile, startDirection = dir)) {
                         is PilotRouter.Outcome.Ok -> o.route
                         is PilotRouter.Outcome.Failed -> { lastError = o.message; null }
                     }
                 },
-                log = { de, en -> notes.add(Tx.t(de, en)) }
+                log = { de, en -> notes.add(Tx.t(de, en)) },
+                computeRelaxed = { list ->
+                    when (val o = PilotRouter.compute(c, list, profile, startDirection = dir, avoidSet = Avoid.Set(emptySet()))) {
+                        is PilotRouter.Outcome.Ok -> o.route
+                        is PilotRouter.Outcome.Failed -> null
+                    }
+                }
             )
             main.post {
                 val took = android.os.SystemClock.elapsedRealtime() - t0
@@ -357,8 +371,12 @@ object PilotNav {
                 voice.newRoute()
                 BridgeBus.log(
                     Tx.t("Neue Route: ", "New route: ") + "${route.totalM} m, ${route.instructions.size} " +
-                        Tx.t("Hinweise", "instructions") + ", $took ms (${plan.how})"
+                        Tx.t("Hinweise", "instructions") + ", $took ms (${plan.how}), " + Tx.t("Start ", "start ") + "${plan.startM} m" +
+                        Tx.t(" von dir, Meiden: ", " from you, avoid: ") + avoidText(c)
                 )
+                // Startet auch diese Route weit neben dir: nicht im Sekundentakt neu rechnen
+                for (l in HintAudit.lines(route, max = 3)) BridgeBus.log(l)
+                if (plan.startM > RerouteLogic.START_FAR_M) g.holdFor(android.os.SystemClock.elapsedRealtime(), Guide.FAR_HOLD_MS)
                 ctx?.let { GpsLog.event(it, "Neue Route fertig: $took ms (${plan.how})") }
                 if (plan.skipped.isNotEmpty()) {
                     BridgeBus.log(Tx.t("Übersprungen: ", "Skipped: ") + plan.skipped.joinToString { it.name.ifEmpty { Tx.t("Zwischenziel", "waypoint") } })

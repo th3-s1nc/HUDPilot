@@ -305,6 +305,73 @@ object RegionSync {
         BridgeBus.log(Tx.t("Blitzerliste vom Server: ${list.size} Blitzer", "Camera list from server: ${list.size} cameras"))
     }
 
+    /** Stand der Blitzerliste vom Server in Millisekunden (0 = keine vom Server). */
+    fun cameraStandMs(ctx: Context): Long = prefs(ctx).getLong("cam_stand", 0L)
+
+    private val camExec = Executors.newSingleThreadExecutor()
+    private fun camLog(msg: String) = BridgeBus.log(Tx.t("Blitzerliste: ", "Camera list: ") + msg)
+    private val camRunning = AtomicBoolean(false)
+
+    /**
+     * Blitzerliste in der Hintergrund beim Server nachsehen, auch unterwegs und im mobilen Netz (Abruf höchstens alle 6 Stunden).
+     * Der Weg /api/blitzer verlangt Profil (Name und Passwort). Von außen gehen die Zugangsdaten nur über https, nur im eigenen Netz ist http erlaubt.
+     * Eine selbst importierte Liste ersetzt der Abruf nicht.
+     */
+    fun syncCamerasRemote(ctx: Context, force: Boolean = false) {
+        val app = ctx.applicationContext
+        if (!camRunning.compareAndSet(false, true)) return
+        camExec.execute {
+            try { camRemoteOnce(app, force) } catch (e: Exception) {
+                BridgeBus.logErr("Blitzerliste", e)
+                try { prefs(app).edit().putLong("cam_check", RegionLogic.cameraCheckAfterFailure(System.currentTimeMillis())).apply() } catch (_: Exception) { }
+            } finally { camRunning.set(false) }
+        }
+    }
+
+    private fun camRemoteOnce(ctx: Context, force: Boolean) {
+        val p = prefs(ctx); val now = System.currentTimeMillis()
+        val base = serverUrl(ctx)
+        when (RegionLogic.cameraPlan(base, ServerProfile.has(ctx), p.getLong("cam_check", 0L), now, force)) {
+            RegionLogic.CamPlan.NO_URL, RegionLogic.CamPlan.NO_PROFILE, RegionLogic.CamPlan.TOO_SOON -> return
+            RegionLogic.CamPlan.NEEDS_HTTPS -> {
+                p.edit().putLong("cam_check", now).apply()   // Meldung nur alle 6 Stunden, nicht bei jedem Öffnen
+                camLog(Tx.t("Server-Adresse unterwegs ohne https, Blitzerliste wird nicht geholt (Passwort nur verschlüsselt senden)", "Server address without https away from home, camera list not fetched (password only sent encrypted)"))
+                return
+            }
+            RegionLogic.CamPlan.GO -> { }
+        }
+        val bp = ctx.getSharedPreferences(BridgeService.PREFS, Context.MODE_PRIVATE)
+        val have = p.getLong("cam_stand", 0L)
+        val c = conn(base.trimEnd('/') + "/api/blitzer?stand=" + (have / 1000L))
+        try {
+            ServerProfile.apply(ctx, c)
+            val code = c.responseCode
+            when {
+                code == 401 -> { camLog(Tx.t("Server lehnt die Anmeldung ab (Profil/Passwort prüfen)", "Server refused the login (check profile/password)")); p.edit().putLong("cam_check", RegionLogic.cameraCheckAfterFailure(now)).apply(); return }
+                code == 429 -> { camLog(Tx.t("Zu viele falsche Anmeldungen, später wieder", "Too many failed logins, try again later")); p.edit().putLong("cam_check", RegionLogic.cameraCheckAfterFailure(now)).apply(); return }
+                code == 404 -> { camLog(Tx.t("Server kennt den Blitzer-Weg noch nicht (Server aktualisieren)", "Server does not know the camera route yet (update the server)")); p.edit().putLong("cam_check", RegionLogic.cameraCheckAfterFailure(now)).apply(); return }
+                code != 200 -> throw httpFail(code, "Blitzerliste")
+            }
+            val type = c.contentType.orEmpty().lowercase()
+            val text = c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            if (!type.startsWith("text/csv")) { p.edit().putLong("cam_check", now).apply(); return }   // "nichts Neues" oder Server hat keine Liste
+            val stand = c.getHeaderField("X-Stand")?.toLongOrNull() ?: (now / 1000L)
+            val list = try { CameraImport.fromCsv(text) } catch (_: Exception) { emptyList() }
+            if (list.isEmpty()) { p.edit().putLong("cam_check", now).apply(); return }
+            synchronized(syncLock) {
+                val exists = CameraStore.file(ctx.filesDir).isFile
+                if (!RegionLogic.cameraMayReplace(exists, bp.getInt(BridgeService.KEY_CAM_LIST_FILES, 0), have)) {
+                    camLog(Tx.t("Eigene Blitzerliste vorhanden, die vom Server wird nicht automatisch geladen (Regionen laden holt sie)", "Own camera list present, server list not loaded automatically (Load regions fetches it)"))
+                    p.edit().putLong("cam_check", now).apply(); return
+                }
+                CameraStore.save(ctx.filesDir, list)
+                p.edit().putLong("cam_stand", stand * 1000L).putLong("cam_check", now).apply()
+                bp.edit().putInt(BridgeService.KEY_CAM_LIST_COUNT, list.size).putInt(BridgeService.KEY_CAM_LIST_FILES, 0).apply()
+            }
+            BridgeBus.log(Tx.t("Blitzerliste vom Server (unterwegs): ${list.size} Blitzer", "Camera list from server (away): ${list.size} cameras"))
+        } finally { c.disconnect() }
+    }
+
     /** Nach "Straßendaten entfernen": vergessen, was geladen war, damit der nächste Abgleich alles neu holt. */
     fun forgetLimits(ctx: Context) {
         val e = prefs(ctx).edit()

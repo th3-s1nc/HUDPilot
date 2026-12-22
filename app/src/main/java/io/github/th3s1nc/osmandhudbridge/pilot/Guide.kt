@@ -35,10 +35,14 @@ class Guide(route: PilotRoute, private var wps: List<Waypoint>) {
     var rerouteCooldownMs = 5_000L
 
     val waypoints: List<Waypoint> get() = wps
+    /** Zwischenziele, denen wir nahe gekommen sind (bleibt über Neuberechnungen erhalten). */
+    private val visited = HashSet<String>()
 
     companion object {
         /** Nach einer gescheiterten oder abgelehnten Neuberechnung (kein Weg ohne Umdrehen) so lange nicht neu versuchen (ms). */
         const val HOLD_MS = 8_000L
+        /** Liegt auch die erleichterte Route weit neben dir (kein erlaubter Weg in der Nähe): so lange Ruhe (ms). */
+        const val FAR_HOLD_MS = 45_000L
     }
 
     fun setRoute(r: PilotRoute, newWps: List<Waypoint>, nowMs: Long) {
@@ -72,9 +76,12 @@ class Guide(route: PilotRoute, private var wps: List<Waypoint>) {
         holdUntilMs = nowMs + HOLD_MS
     }
 
+    /** Nach einer Neuberechnung, deren Start weit neben dir lag: so lange (ms) keine weitere, damit es keine Dauerschleife gibt. */
+    fun holdFor(nowMs: Long, ms: Long) { holdUntilMs = nowMs + ms }
+
     /** Wegpunkte, die ab der aktuellen Position noch vor uns liegen (für die Neuberechnung). */
     fun remainingWaypoints(lat: Double, lon: Double): List<Waypoint> =
-        Replan.remaining(route, wps, progress.toInt(), lat, lon)
+        Replan.remainingUnvisited(wps, visited, lat, lon)
 
     /**
      * @param accuracyM Genauigkeit des GPS-Fixes in Metern (null = unbekannt). Ungenaue Fixes lassen die Schwelle für
@@ -108,6 +115,7 @@ class Guide(route: PilotRoute, private var wps: List<Waypoint>) {
         val unreliable = accuracyM != null && accuracyM > 100f
         val thr = maxOf(offRouteM, (accuracyM ?: 0f) * 1.5)
         val off = !unreliable && best > thr
+        if (!unreliable) Replan.markVisited(wps, visited, lat, lon)
         if (unreliable) {
             // nichts ändern: weder Zähler noch Fortschritt
         } else if (off) {

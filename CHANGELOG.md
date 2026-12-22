@@ -2,6 +2,40 @@
 
 (Deutsch. HUDPilot ist eine Kopie der OSMAnd HUD Bridge v0.11.101 mit eigener Navigation und zählt ab 0.1.0 neu. Der Verlauf der Bridge steht darunter.)
 
+## v0.42.16 (HUDPilot, Kraftfahrstraßen und Neuberechnung)
+- Behoben: "Autobahn meiden" sperrte Kraftfahrstraßen (z. B. B20 und B85 bei Cham) wie Autobahnen. Wer auf so einer Straße fuhr, bekam nach einer Abweichung eine Route, die auf einem Nebenweg begann (bis 350 m neben dir), und 41 Neuberechnungen in 5 Minuten. Jetzt zählen nur echte Autobahnen (highway=motorway und motorway_link). Gilt für alle Profile in der App.
+- Neu: Beginnt eine neue Route mehr als 30 m neben dir, rechnet die App sofort noch einmal ohne Meiden-Einstellungen, damit die Route dort startet, wo du fährst. Das Wenden-Verbot gilt weiter. Liegt auch dann kein Start in der Nähe, wartet die App 45 s mit der nächsten Neuberechnung.
+- Protokoll: Bei jeder neuen Route steht der Abstand des Starts zu dir und die aktive Meiden-Einstellung. Beim Start und nach jeder Neuberechnung stehen die Hinweise mit Stelle, BRouter-Befehl und selbst gemessenem Winkel (30 m und 60 m). Damit lassen sich falsche Ansagen ("abbiegen" statt Kurve, "halten" statt abbiegen) nachprüfen. Die Ansagen selbst sind unverändert.
+- Neue Tests (9), darunter eine Simulation einer gesperrten Straße mit paralleler Nebenstraße (vorher 20 Neuberechnungen, jetzt 1). Nicht auf dem Handy und nicht in Android Studio gebaut.
+
+## v0.42.15 (HUDPilot, Route hinter dem Pfeil)
+- Neu: Während der Navigation wird die Route nur noch vor dir gezeichnet. Hinter dem Pfeil zeigt die Karte wieder die normale Straßenfarbe. Die Linie wird alle 30 m neu geschnitten.
+- In der Routenvorschau und nach einer Neuberechnung (einmal) bleibt die ganze Route sichtbar.
+- Neue Tests (5). Nicht auf dem Handy und nicht in Android Studio gebaut.
+
+## v0.42.14 (HUDPilot, Neuberechnung ab hier)
+- Geändert: Weichst du von der Route ab, rechnet die App jetzt die neue Route von deiner Position in Fahrtrichtung zum nächsten Zwischenziel und dann zum Ziel. Kein Zurückführen mehr auf die alte Route (Wiedereinstieg entfällt, es gibt dafür keinen Schalter).
+- Die App lässt dich dabei nie umkehren (Wenden-Prüfung bleibt).
+- Formpunkte und Via-Punkte entfallen bei der Neuberechnung.
+- Zwischenziele bleiben Pflicht, bis du ihnen näher als 80 m gekommen bist (die App merkt sich angefahrene Zwischenziele über alle Neuberechnungen).
+- Neu: Menü Navigation > "Zwischenziel Auto-Skip" (Standard aus). Wenn an, wird ein Zwischenziel übersprungen, falls der Weg dorthin 20 Minuten länger ist als geplant. Das Endziel wird nie übersprungen.
+- Neue Tests (8). Nicht auf dem Handy und nicht in Android Studio gebaut; die Dauer der vollen Neuberechnung ist ungemessen.
+
+## v0.42.13 (HUDPilot, Status-Liste)
+- Status: Der Eintrag "Server" ist raus (steht schon im Menü mit "Synchron"). Dafür steht jetzt "Blitzer" in der Liste: bei einer Liste vom Server mit Stand und Anzahl ("Stand 26.11. 01:15 · 5230"), bei selbst importierter Liste "Imported · Anzahl", sonst "No list" mit dem Grund (kein Server, kein Profil, oder Tippen zum Holen). Tippen auf die Zeile prüft die Liste beim Server neu.
+- Neuer Test (1). Nicht auf dem Handy getestet.
+
+## v0.42.12 (HUDPilot, Blitzerliste unterwegs)
+- Neu: Die Blitzerliste vom eigenen Server wird jetzt auch unterwegs und im mobilen Netz nachgeladen, nicht mehr nur im WLAN im Heimnetz. Die App fragt beim Öffnen nach (höchstens alle 6 Stunden) und lädt nur, wenn der Server eine neuere Liste hat. Dafür braucht der Server mindestens Version 1.52.0.
+- Sicherheit: Der Abruf verlangt dein Profil (Name und Passwort). Von außen gehen die Zugangsdaten nur über https; mit http läuft der Abruf nur im eigenen Netz (zum Beispiel 192.168.x.x). Steht unterwegs eine http-Adresse, holt die App nichts und schreibt eine Zeile ins Protokoll.
+- Eine selbst importierte Blitzerliste wird nicht automatisch überschrieben ("Regionen laden" holt die Serverliste weiterhin auf Wunsch).
+- Protokoll: "Blitzerliste vom Server (unterwegs): N Blitzer" bzw. der Grund, warum nichts geladen wurde.
+- Neue Tests (9). Nicht auf dem Handy getestet.
+
+## v0.42.11 (HUDPilot, Pfeil im Querformat)
+- Behoben: Im Querformat ohne Navigation (zum Beispiel bei der Aufnahme) saß der Pfeil zu weit rechts. Er sitzt jetzt mittig zwischen links und rechts, die Höhe bleibt gleich. Bei der Navigation mit Hinweiskarte ändert sich nichts.
+- Nicht auf dem Handy getestet.
+
 ## v0.42.10 (HUDPilot, Automation nachgebessert)
 - Behoben: Moket öffnete sich zwar, die Aufnahme startete aber nicht. HUDPilot benutzt jetzt die Links, die Moket selbst für Automationen anbietet (moket://ride/start und moket://ride/stop). Im Protokoll steht, welcher Link gesendet wurde.
 - Neu: Spotify "Autostart" hat einen Regler "Startverzögerung" (0 bis 30 Sekunden, Anfangswert 0). Auto-Play und Auto-Return zählen ab dem Öffnen von Spotify.

@@ -212,6 +212,35 @@ object Replan {
         return out
     }
 
+    /** Nähe (m), ab der ein Zwischenziel als angefahren gilt. */
+    const val VISIT_M = 80.0
+
+    /** Schlüssel eines Wegpunkts (Lage auf etwa 1 m genau). */
+    fun key(w: Waypoint): String = String.format(java.util.Locale.ROOT, "%.5f,%.5f", w.lat, w.lon)
+
+    /** Merkt sich alle Zwischenziele (nicht das Ziel), denen die Position näher als [VISIT_M] ist. */
+    fun markVisited(wps: List<Waypoint>, visited: MutableSet<String>, lat: Double, lon: Double) {
+        for (w in 1 until wps.size - 1) {
+            val p = wps[w]
+            if (p.visit && Geo.distance(lat, lon, p.lat, p.lon) <= VISIT_M) visited.add(key(p))
+        }
+    }
+
+    /**
+     * Wegpunkte für eine Neuberechnung nach einer Abweichung: Position, dann alle Zwischenziele, die du noch nicht angefahren hast
+     * (egal, wie weit du auf der alten Route schon bist), dann das Ziel. Formpunkte entfallen, sie haben nur die geplante Strecke geformt.
+     */
+    fun remainingUnvisited(wps: List<Waypoint>, visited: Set<String>, lat: Double, lon: Double): List<Waypoint> {
+        val out = ArrayList<Waypoint>()
+        out.add(Waypoint(lat, lon, false, "Position"))
+        for (w in 1 until wps.size) {
+            val p = wps[w]
+            if (w == wps.size - 1) out.add(p.copy(visit = false))
+            else if (p.visit && key(p) !in visited) out.add(p)
+        }
+        return out
+    }
+
     /** Indizes (in [wps]) der Wegpunkte, die noch vor dir liegen, ohne den Start; das Ziel ist immer dabei. */
     fun remainingIndices(route: PilotRoute, wps: List<Waypoint>, distM: Int): List<Int> {
         val out = ArrayList<Int>()
