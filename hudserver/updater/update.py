@@ -18,7 +18,7 @@ import baustellen as BSM
 import friends as FR
 import notify as NT
 SESS_TOKEN = hmac.new(ADMIN_PW.encode(), b"hudsess", hashlib.sha256).hexdigest() if ADMIN_PW else ""
-VERSION = "1.51.0"; STARTED = int(time.time())
+VERSION = "1.55.0"; STARTED = int(time.time())
 UA = f"hudpilot-server/{VERSION} (private use)"
 LIMITS_DIR = os.environ.get("LIMITS_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "limits"))   # Import-Code der App (Klassen-Ordner, gebaut mit limits-tool/build.sh)
 LIMITS_MAIN = "io.github.th3s1nc.osmandhudbridge.limit.LimitsCliKt"
@@ -119,6 +119,16 @@ def log(*a, cat=None):
             if _LOG_BYTES[0] > LOG_MAX:
                 os.replace(LOG_FILE, LOG_FILE + ".1"); _LOG_BYTES[0] = 0
         except OSError: pass
+_ALARM_LAST = {}
+def alarm(key, text, cool=0):
+    """Feste Marke "ALARM" im Docker-Log (Tower Control meldet sie per Telegram). Je Art (key) höchstens einmal in [cool] Sekunden.
+    Unabhängig von den Admin-Meldungen für die App. Einzeilig und gekürzt."""
+    now = time.time()
+    if cool and now - _ALARM_LAST.get(key, 0) < cool: return False
+    _ALARM_LAST[key] = now
+    log("ALARM " + " ".join(str(text).split())[:300])
+    return True
+
 def logv(*a):
     """Zwischenzeilen (zum Beispiel "Baue Bayern"): nur wenn irgendeine Kategorie angehakt ist (Stufe "Kurz" zeigt sie nicht)."""
     if CFG.get("log_cats"): log(*a)
@@ -339,15 +349,24 @@ def fetch_rd5(name, i=0, n=1):
         if os.path.exists(part):
             try: os.remove(part)
             except OSError: pass
+EXTRACT_TRIES = 3; EXTRACT_PAUSE = 20   # Karten-Download: bis zu 3 Versuche (2 Wiederholungen), dazwischen Pause
 def extract(planet, tmp, bbox, label):
     w, s, e, n = bbox
     def on_line(t):
         m = re.search(r"(\d{1,3})\s*%", t)
         pc = min(100, int(m.group(1))) if m else S["pct"]
         stage("karte", f"Karte {label}: " + (f"{pc} %" if m else t[-90:]), pc)
-    stage("karte", f"Karte {label}: starte …", 0)
-    rc, out = run_proc(["pmtiles", "extract", planet, tmp, f"--bbox={w},{s},{e},{n}", f"--maxzoom={MAXZOOM}"], env=sub_env(), on_line=on_line)
-    if rc != 0: raise RuntimeError(f"pmtiles extract Fehler {rc}: {out[-1] if out else ''}")
+    for versuch in range(1, EXTRACT_TRIES + 1):
+        stage("karte", f"Karte {label}: starte …" if versuch == 1 else f"Karte {label}: neuer Versuch {versuch} …", 0)
+        rc, out = run_proc(["pmtiles", "extract", planet, tmp, f"--bbox={w},{s},{e},{n}", f"--maxzoom={MAXZOOM}"], env=sub_env(), on_line=on_line)
+        if rc == 0: return
+        msg = f"pmtiles extract Fehler {rc}: {out[-1] if out else ''}"
+        if versuch >= EXTRACT_TRIES: raise RuntimeError(msg)
+        log(f"FEHLER Karte {label}: Versuch {versuch} von {EXTRACT_TRIES} fehlgeschlagen ({msg[:160]}), neuer Versuch in {EXTRACT_PAUSE} s")
+        if os.path.exists(tmp): os.remove(tmp)
+        for _ in range(int(EXTRACT_PAUSE * 2)):
+            if S["stop"]: raise Aborted()
+            time.sleep(0.5)
 
 # ---------- POI-Dateien aus Geofabrik (OpenStreetMap-Auszug) ----------
 POI_FILTERS = ["nw/amenity=fuel,charging_station,restaurant,cafe,pub,biergarten,fast_food,bar,ice_cream,parking,motorcycle_parking",
@@ -896,6 +915,15 @@ def kick_pending():
         ids = list(PENDING); PENDING.clear()
     start_run(ids)
 
+def alarm_text_lauf(errors, total, dur):
+    """Eine Zeile für das Laufende: "Update mit Fehlern: 1 von 4 Regionen (Österreich: Karte …)" (höchstens zwei Regionen genannt)."""
+    teile = []
+    for rid, msg in list(errors.items())[:2]:
+        name = "Allgemein" if rid == "_" else (BYID.get(rid) or {}).get("name", rid)
+        teile.append(f"{name}: {' '.join(str(msg).split())[:70]}")
+    mehr = " …" if len(errors) > 2 else ""
+    return f"Update mit Fehlern: {len(errors)} von {total} Regionen ({'; '.join(teile)}{mehr}), Dauer {dur}"
+
 RUN_LOCK = threading.Lock()
 def run_once(ids, only=None):
     if not RUN_LOCK.acquire(blocking=False): return
@@ -941,13 +969,14 @@ def run_once(ids, only=None):
         write_manifest()
         dur = fmt_dur(time.time() - (S["started"] or time.time()))
         if S["stop"]: log(f"Abgebrochen nach {dur} ({S['done']} von {S['total']} Regionen fertig)")
-        else: log(f"Fertig: {S['done']} von {S['total']} Regionen in {dur}" + (f", {len(S['errors'])} mit Fehlern" if S["errors"] else ""))
+        else: log(f"Fertig: {S['done']} von {S['total']} Regionen in {dur}" + (f", {len(S['errors'])} mit Problemen" if S["errors"] else ""))
     except Aborted:
         log(f"Abgebrochen ({S['done']} von {S['total']} Regionen fertig)")
         try: write_manifest()
         except Exception as ex: log("Manifest-Fehler:", ex)
     except Exception as ex:
         log("FEHLER Lauf:", ex)
+        alarm("lauf", f"Update gescheitert: {ex}")
     finally:
         try:
             save_state(last_result={"ende": int(time.time()), "dauer": int(time.time() - (S["started"] or time.time())), "fertig": S["done"], "gesamt": S["total"],
@@ -956,7 +985,9 @@ def run_once(ids, only=None):
         try:
             dur = fmt_dur(time.time() - (S["started"] or time.time()))
             if S["stop"]: NOTES.add("lauf_fehler", f"Update abgebrochen ({S['done']} von {S['total']} Regionen fertig).")
-            elif S["errors"]: NOTES.add("lauf_fehler", f"Update fertig mit Fehlern: {len(S['errors'])} von {S['total']} Regionen ({dur}).")
+            elif S["errors"]:
+                NOTES.add("lauf_fehler", f"Update fertig mit Fehlern: {len(S['errors'])} von {S['total']} Regionen ({dur}).")
+                alarm("lauf", alarm_text_lauf(S["errors"], S["total"], dur))
             else: NOTES.add("lauf_ok", f"Update fertig: {S['done']} von {S['total']} Regionen in {dur}.")
         except Exception as ex: log("Meldung Update:", ex)
         S.update(state="idle", current=None, detail="", pct=None, frac=0.0, step=None); RUN_LOCK.release()
@@ -1533,6 +1564,12 @@ CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 FRI = FR.Friends(f"{DATA}/friends.json")   # Freunde und Live-Standort
 NOTES = NT.Notes(f"{DATA}/notify.json")   # Admin-Meldungen
+ALARM_ARTEN = {"haengt", "platte", "brouter", "selbsttest", "baustellen", "zertifikat"}   # "lauf_fehler" meldet run_once selbst (mit Regionsnamen)
+_notes_add = NOTES.add
+def _add_mit_alarm(typ, text, cool=0):
+    if typ in ALARM_ARTEN: alarm(typ, text, cool)
+    return _notes_add(typ, text, cool)
+NOTES.add = _add_mit_alarm
 
 def _ago(ts):
     if not ts: return "noch nie"
@@ -2241,15 +2278,38 @@ def stats():
             "letzter_bau": st.get("last_run"), "state": S["state"], "routing": bool(p and p.poll() is None), "version": VERSION,
             "laender": len({r["land"] for r in REGIONS if os.path.exists(f"{PUB}/maps/{r['id']}.pmtiles")})}
 
-PROF_GET = ("/api/poi", "/api/tours", "/api/tour", "/api/outbox", "/api/rides", "/api/ride", "/api/ride/gpx", "/api/ride/csv", "/api/ride/preview", "/api/me", "/api/settings", "/api/favs", "/api/baustellen", "/api/laender", "/api/friends", "/api/friends/live", "/api/notify")
+PROF_GET = ("/api/poi", "/api/tours", "/api/tour", "/api/outbox", "/api/rides", "/api/ride", "/api/ride/gpx", "/api/ride/csv", "/api/ride/preview", "/api/me", "/api/settings", "/api/favs", "/api/baustellen", "/api/blitzer", "/api/laender", "/api/friends", "/api/friends/live", "/api/notify")
 PROF_POST = ("/api/tour/save", "/api/tour/delete", "/api/tour/rename", "/api/phone", "/api/ride/upload", "/api/ride/delete", "/api/ride/rename", "/api/ride/demo", "/api/settings/save", "/api/favs/save", "/api/friends/request", "/api/friends/respond", "/api/friends/remove", "/api/friends/permit", "/api/live", "/api/live/stop", "/api/profile/code")
+class Srv(ThreadingHTTPServer):
+    daemon_threads = True
+    def handle_error(self, request, client_address):
+        """Verbindungsabbrüche (auch beim Abschluss der Antwort) nur als Kurzzeile; alle anderen Fehler wie gewohnt vollständig."""
+        if isinstance(sys.exc_info()[1], DISCONNECTS): return log_disconnect("")
+        super().handle_error(request, client_address)
+
 EXT_PAGES = ("/", "/index.html", "/logo.png", "/favicon.ico", "/mein", "/mein.html", "/planer", "/planer.html", "/touren", "/touren.html", "/api/route", "/api/snap")
 KARTEN_PFADE = ("/manifest.json", "/maps/", "/pois/", "/limits/", "/rd5/", "/cameras.csv", "/api/need")   # große Dateien: von außen nur mit Schalter "Karten extern ladbar"
 DENYLOG = {}
 
+DISCONNECTS = (BrokenPipeError, ConnectionResetError, ConnectionAbortedError)
+_DISC_LOG = {}
+def log_disconnect(path):
+    """Kurzzeile "Client hat Verbindung getrennt (Pfad)": je Pfad höchstens einmal pro Minute, damit viele Abbrüche das Protokoll nicht fluten."""
+    p = path.split("?")[0][:80] or "-"; now = time.time()
+    if now - _DISC_LOG.get(p, 0) < 60: return
+    _DISC_LOG[p] = now
+    if len(_DISC_LOG) > 300: _DISC_LOG.clear()
+    log("Client hat Verbindung getrennt (%s)" % p, cat="handy")
+
 class H(BaseHTTPRequestHandler):
     server_version = "hudserver"
     def log_message(self, *a): pass
+    def handle_one_request(self):
+        """Trennt der Aufrufer mitten in der Antwort die Verbindung, ist das kein Fehler des Servers: nur eine Kurzzeile statt Traceback."""
+        try: super().handle_one_request()
+        except DISCONNECTS:
+            self.close_connection = True
+            log_disconnect(getattr(self, "path", "") or "")
     def send_json(self, obj, code=200):
         b = json.dumps(obj, ensure_ascii=False).encode()
         self.send_response(code); self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -2318,6 +2378,24 @@ class H(BaseHTTPRequestHandler):
         elif path == "/api/stats":
             if not self.authed(): return self.send_json({"fehler": "Bitte anmelden."}, 401)
             self.send_json(stats())
+        elif path == "/api/blitzer":
+            # Blitzerliste (SCDB) fürs Handy, auch von außen, aber nur mit gültigem Profil (Name und Passwort); /cameras.csv selbst bleibt von außen gesperrt.
+            cp = f"{PUB}/cameras.csv"
+            try:
+                stand = int(os.path.getmtime(cp))
+                with open(cp, "rb") as f: b = f.read()
+            except OSError: return self.send_json({"stand": 0, "neu": False, "leer": True})
+            q = urllib.parse.parse_qs(self.path.partition("?")[2])
+            try: hat = int(q.get("stand", ["0"])[0])
+            except ValueError: hat = 0
+            if hat >= stand: return self.send_json({"stand": stand, "neu": False})
+            gz = "gzip" in self.headers.get("Accept-Encoding", "")
+            if gz: b = gzip.compress(b, 5)
+            if self.command != "HEAD": log("Handy holt Blitzerliste (%d kB%s)" % (len(b) // 1024, ", gzip" if gz else ""), cat="handy")
+            self.send_response(200); self.send_header("Content-Type", "text/csv; charset=utf-8"); self.send_header("X-Stand", str(stand))
+            if gz: self.send_header("Content-Encoding", "gzip")
+            self.send_header("Content-Length", str(len(b))); self.send_header("Cache-Control", "no-store"); self.end_headers()
+            if self.command != "HEAD": self.wfile.write(b)
         elif path == "/api/baustellen":
             try: b = open(BS_LIST, "rb").read()
             except Exception: return self.send_json({"stand": 0, "n": 0, "items": []})
@@ -2752,6 +2830,5 @@ def main():
             except Exception as ex: log("Baustellen-Nachbessern-Fehler:", ex)
     threading.Thread(target=bs_boot, daemon=True).start()
     log(f"Statusseite auf Port {PORT}", "(Änderungen aus)" if not ADMIN_PW else "")
-    class Srv(ThreadingHTTPServer): daemon_threads = True
     Srv(("0.0.0.0", PORT), H).serve_forever()
 if __name__ == "__main__": main()

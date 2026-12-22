@@ -88,24 +88,73 @@ pre,.logbox{margin:0;max-height:560px;overflow:auto;font:12px/1.5 ui-monospace,C
 .pill span{display:block;color:var(--mu);font-size:11.5px;letter-spacing:.05em;text-transform:uppercase}.pill b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pill.ok{border-left-color:var(--ok)}.pill.run{border-left-color:var(--ac);background:var(--ac2)}.pill.bad{border-left-color:var(--er);background:var(--erbg)}.pill.off{border-left-color:var(--bd)}
 .pill .bar{margin-top:6px;height:4px}
+
+/* ---- Übersicht neu (1.52) ---- */
+svg.i{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-.14em}
+.nstrip{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+@media(max-width:700px){.nstrip{grid-template-columns:1fr 1fr}}@media(max-width:440px){.nstrip{grid-template-columns:1fr}}
+.nt{display:flex;align-items:center;gap:12px;text-align:left;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:12px 14px;color:var(--tx);cursor:pointer;font:inherit;min-width:0}
+.nt:hover{border-color:var(--ac)}
+.nt .ic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:19px;background:var(--okbg);color:var(--ok);flex:none}
+.nt .t{min-width:0;flex:1}.nt .t span{display:block;color:var(--mu);font-size:12px;letter-spacing:.04em;text-transform:uppercase;font-weight:600}
+.nt .t b{display:block;font-size:17px;margin:1px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nt .t .bar{margin-top:6px;height:4px}
+.nt.run{background:var(--ac2);border-color:#ffd7b0}.nt.run .ic{background:var(--card);color:var(--ac)}
+.nt.bad{background:var(--erbg);border-color:var(--erbd)}.nt.bad .ic{background:var(--card);color:var(--er)}
+.nt.off .ic{background:var(--soft);color:var(--mu)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .nt.run,:root:not([data-theme="light"]) .ab.p{border-color:#6b4a24}}:root[data-theme="dark"] .nt.run,:root[data-theme="dark"] .ab.p{border-color:#6b4a24}
+.hd2{display:flex;gap:14px;align-items:center}
+.big{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:26px;flex:none;background:var(--okbg);color:var(--ok);border:1px solid var(--okbd)}
+.big.run{background:var(--ac2);color:var(--ac);border-color:#ffd7b0}.big.bad{background:var(--erbg);color:var(--er);border-color:var(--erbd)}.big.stop{background:var(--soft);color:var(--mu);border-color:var(--bd)}
+.hd2 h3{margin:0;font-size:18px;line-height:1.25}.hd2 .s{color:var(--mu);font-size:13.5px;margin-top:2px}
+.chipr{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 2px}
+.chp{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--bd);border-radius:99px;padding:5px 12px;font-size:13px;background:var(--card);color:var(--tx)}.chp svg{color:var(--mu)}
+.chp a{color:var(--ac);font-weight:600;text-decoration:none;cursor:pointer;margin-left:4px}
+.act{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}@media(max-width:600px){.act{grid-template-columns:1fr}}
+.ab{display:flex;gap:12px;align-items:center;border:1px solid var(--bd);border-radius:14px;padding:12px 14px;background:var(--card);color:var(--tx);text-align:left;cursor:pointer;font:inherit}
+.ab:hover{border-color:var(--ac)}.ab:disabled{opacity:.5;cursor:default}.ab .ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:20px;background:var(--soft);color:var(--mu);flex:none}
+.ab b{display:block;font-size:15px}.ab span.d{display:block;color:var(--mu);font-size:13px}
+.ab .du{display:inline-flex;gap:5px;align-items:center;margin-left:auto;font-size:12px;font-weight:700;white-space:nowrap;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--mu)}
+.ab.p{background:var(--ac2);border-color:#ffd7b0}.ab.p .ic{background:var(--ac);color:#fff}.ab.p .du{background:var(--card);color:#b85c00}
+.tl{margin:18px 4px 6px}.tl .line{position:relative;height:8px;border-radius:6px;background:var(--bd)}.tl .fill{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--ok)}
+.tl .pt{position:absolute;top:-5px;width:18px;height:18px;border-radius:50%;background:var(--card);border:3px solid var(--ok);transform:translateX(-50%)}
+.tl .pt.now{border-color:var(--ac)}.tl .pt.nx{border-color:var(--bd)}
+.tl .lbls{display:flex;justify-content:space-between;margin-top:14px;font-size:12.5px;color:var(--mu)}.tl .lbls b{display:block;color:var(--tx);font-size:14px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:16px 0 4px}
+.fact{background:var(--soft);border-radius:12px;padding:12px 14px}.fact .l{display:flex;gap:7px;align-items:center;color:var(--mu);font-size:12px;letter-spacing:.04em;text-transform:uppercase;font-weight:600}
+.fact b{display:block;font-size:17px;margin-top:4px}.fact small{display:block;color:var(--mu);font-size:12.5px;margin-top:1px}
+.todo{margin-top:14px;border:1px solid var(--bd);border-radius:12px;overflow:hidden}
+.td{display:flex;gap:12px;align-items:center;padding:11px 14px;border-top:1px solid var(--bd2);background:var(--card)}.td:first-child{border-top:0}
+.td .ic{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:15px;background:var(--okbg);color:var(--ok);flex:none}
+.td.w .ic{background:var(--ac2);color:#b85c00}.td.e .ic{background:var(--erbg);color:var(--er)}
+.td b{font-weight:600;font-size:14px}.td small{display:block;color:var(--mu);font-size:12.5px}.td .go{margin-left:auto}
+.vsw{display:inline-flex;border:1px solid var(--bd);border-radius:99px;overflow:hidden}
+.vsw button{border:0;background:var(--card);color:var(--mu);font:inherit;font-size:12.5px;font-weight:700;padding:3px 12px;cursor:pointer}
+.vsw button+button{border-left:1px solid var(--bd)}.vsw button.on{background:var(--ac);color:#fff}
+.live{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mu);margin-top:8px}
+.ch{display:flex;align-items:center;gap:10px;margin-bottom:12px}.ch h2{margin:0}.ch .sp{flex:1}
+.ch .ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:15px;background:var(--soft);color:var(--mu);flex:none}
+.mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.mini div{background:var(--soft);border-radius:12px;padding:10px 13px}.mini b{display:block;font-size:20px;line-height:1.2}.mini span{color:var(--mu);font-size:12.5px}
+.mini.r8{grid-template-columns:repeat(4,1fr)}@media(max-width:600px){.mini.r8{grid-template-columns:repeat(2,1fr)}}
+.rowx{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}.rowx .mu{font-size:13px}
+.upill{display:inline-flex;gap:7px;align-items:center;border:1px solid var(--bd);border-radius:99px;padding:5px 12px;font-size:13px;background:var(--card);margin:4px 6px 0 0}.upill i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.upill.ld i{background:var(--ac)}
 </style></head><body>
 <header><div class="top"><img src="/logo.png" alt=""><b>HUDPilot Updater</b><span class="mu" id="ver" style="font-size:12.5px"></span><span class="sp"></span><a href="#" id="hptheme"></a><a href="/">Startseite</a><a href="#" id="logout">Abmelden</a></div>
 <nav class="tabs" id="tabs"><a data-t="t1">Übersicht</a><a data-t="t2">Regionen</a><a data-t="t3">Blitzer</a><a data-t="t4">Profile</a><a data-t="t5">Einstellungen</a><a data-t="t6">Protokoll</a></nav>
 <div class="tp" id="tp" style="display:none"><span id="tpt"></span><div class="bar"><i id="tpi" style="width:0"></i></div></div></header>
 <main><input type="hidden" id="pw">
 <section class="pane" id="t1">
- <div class="strip" id="strip"></div>
- <div class="card" id="akc"><h2>Aktive Clients</h2><div id="ak"></div></div>
- <div class="kpis" id="gl"></div>
- <div class="card" id="rdc"><h2>Road Data</h2><div class="stats" id="sum"></div><div class="note" id="sumnote"></div></div>
- <div class="card" id="upc"><h2>Update</h2><div id="res"></div><div class="scope" id="scope"></div>
-  <div class="btns"><button class="btn p" id="bAll"><b>Markierte neu erstellen</b><span>Karte, Routen, Orte, Straßendaten. Dauert Stunden.</span></button>
-  <button class="btn" id="bPoi"><b>Nur Straßen und Orte</b><span>Schnell, Karte bleibt.</span></button></div><div id="msg" class="er" style="margin-top:8px"></div></div>
- <div class="card" id="bsc"><h2>Baustellen</h2><div id="bsx"></div>
+ <div class="nstrip" id="strip"></div>
+ <div class="card" id="upc"><div class="ch"><h2>Update</h2><span class="sp"></span><div class="vsw" id="vsw" title="Ansicht der Update-Karte"><button data-v="A" title="Kacheln">A</button><button data-v="B" title="Zeitleiste">B</button><button data-v="C" title="Was ist zu tun">C</button></div></div><div id="res"></div><div class="chipr" id="scope"></div>
+  <div class="act"><button class="ab p" id="bAll" title="Baut die angehakten Regionen komplett neu"></button><button class="ab" id="bPoi" title="Baut nur Straßendaten und Orte neu, die Karte bleibt"></button></div><div id="msg" class="er" style="margin-top:8px"></div></div>
+ <div class="card" id="bsc"><div class="ch"><div class="ic" data-ic="cone"></div><h2>Baustellen</h2><span class="sp"></span><span class="tag w" id="bst"></span></div><div id="bsx"></div>
   <div class="bar" id="bsbar" style="display:none;margin-top:8px"><i id="bsi" style="width:0"></i></div>
-  <div class="row" style="margin-top:10px"><button class="sm p" id="bsGo">Jetzt abrufen</button><button class="sm" id="bsStop" style="display:none">Abbrechen</button><span id="bsm" class="er"></span></div>
-  <div class="note">Quelle: Mobilithek Bayern. Wann automatisch abgerufen wird, stellst du im Tab Einstellungen ein. Ohne Abo: Testdatei <b>test.xml</b>.</div></div>
- <div class="card" id="dkc"><h2>Storage</h2><div class="bar"><i id="dkb" style="width:0"></i></div><div class="note" id="dk" style="margin-top:8px"></div></div>
+  <div class="rowx"><button class="sm p" id="bsGo">Jetzt abrufen</button><button class="sm" id="bsStop" style="display:none">Abbrechen</button><span id="bsm" class="er"></span></div>
+  <div class="note">Zeitplan: Tab Einstellungen · ohne Abo gilt die Testdatei <b>test.xml</b>.</div></div>
+ <div class="card" id="akc"><div class="ch"><div class="ic" data-ic="phone"></div><h2 id="akt">Aktive User</h2></div><div id="ak"></div></div>
+ <div class="card" id="rdc"><div class="ch"><div class="ic" data-ic="road"></div><h2>Road Data</h2></div><div class="mini r8" id="sum"></div><div class="note" id="sumnote"></div></div>
 </section>
 <section class="pane" id="t2"><div class="card"><h2>Regionen</h2><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0"><input type="text" id="rq" placeholder="Land oder Region suchen …" style="flex:1;min-width:180px"><button class="sm" id="bGf">Europa-Liste holen</button></div><div class="note" id="gfi" style="margin:0 0 4px"></div><div class="note" id="gfm" style="margin:0 0 8px"></div><div class="tw"><table><thead><tr><th></th><th>Region</th><th class="r">Karte</th><th class="r">Straßen</th><th class="r">Orte</th><th>Stand</th><th>Status</th><th></th></tr></thead><tbody id="rg"></tbody></table></div>
  <div class="note">Haken = wird automatisch aktuell gehalten und bei „Markierte neu erstellen“ mitgebaut. Regionen, die ein Handy meldet (90 Tage), auch. Routen-Kacheln teilen sich mehrere Regionen, die Größen überschneiden sich.</div></div></section>
@@ -169,7 +218,7 @@ pre,.logbox{margin:0;max-height:560px;overflow:auto;font:12px/1.5 ui-monospace,C
 </main>
 <div id="scpop"><div class="card" style="max-width:420px;margin:0"><h2>Blitzer-Liste auffrischen?</h2><p id="scpt" style="margin:0 0 12px"></p><div class="row"><a href="https://www.scdb.info/my/" target="_blank" rel="noopener" style="text-decoration:none"><button type="button" class="btn p" style="padding:9px 16px"><b>SCDB öffnen</b></button></a> <button class="sm" id="scLater">Später erinnern</button></div></div></div>
 <script>
-const $=id=>document.getElementById(id);let S=null,dirty=false,rgSig="",resSig="",lcSig="",lfil="";
+const $=id=>document.getElementById(id);let VAR="B";try{VAR=localStorage.getItem("hpvar")||"B"}catch(e){}if(!/^[ABC]$/.test(VAR))VAR="B";let S=null,dirty=false,rgSig="",resSig="",lcSig="",lfil="";
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fb=b=>b>=1e9?(b/1e9).toFixed(2)+" GB":b>=1e6?(b/1e6).toFixed(0)+" MB":b>0?(b/1e3).toFixed(0)+" kB":"–";
 const nf=n=>Number(n||0).toLocaleString("de-DE");
@@ -181,6 +230,20 @@ const fwann=t=>{const d=new Date(t*1000),n=new Date(),t0=x=>new Date(x.getFullYe
  if(dd<=0)return"heute um "+uhr;if(dd==1)return"gestern, "+dm+" um "+uhr;return d.toLocaleDateString("de-DE",{weekday:"short"})+", "+dm+" um "+uhr};
 const fvor=t=>{const m=Math.max(0,Math.round((Date.now()/1000-t)/60));return m<90?"vor "+m+" Min":m<2880?"vor "+Math.round(m/60)+" Std.":"vor "+Math.round(m/1440)+" Tagen"};
 const fdur=s=>s<90?s+" Sek":Math.round(s/60)+" Min";
+const IC={
+check:'<path d="M5 13l4 4L19 7"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',
+map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
+warn:'<path d="M12 3L2 21h20L12 3z"/><path d="M12 10v5M12 18v.01"/>',bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>',
+phone:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',disk:'<rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7v.01M7 17v.01"/>',
+route:'<path d="M6 21L9 3M18 21L15 3M12 6v2M12 11v2M12 16v2"/>',cone:'<path d="M12 3l5 18H7L12 3z"/><path d="M9.5 12h5M8 17h8"/>',
+live:'<circle cx="12" cy="12" r="2.5"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4"/>',
+refresh:'<path d="M20 11a8 8 0 1 0-2 6"/><path d="M20 4v7h-7"/>',gauge:'<path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/>',
+stop:'<rect x="6" y="6" width="12" height="12" rx="2"/>',road:'<path d="M5 21L8 3M19 21L16 3"/><path d="M12 4v3M12 10v3M12 16v3"/>'};
+const ic=n=>'<svg class="i" viewBox="0 0 24 24">'+IC[n]+'</svg>';
+document.querySelectorAll("[data-ic]").forEach(e=>{e.innerHTML=ic(e.dataset.ic)});
+$("bAll").innerHTML='<div class="ic">'+ic("refresh")+'</div><div><b>Full Rebuild</b><span class="d">Karte, Routen, Orte und Straßendaten</span></div><span class="du">'+ic("clock")+' mehrere Std</span>';
+$("bPoi").innerHTML='<div class="ic">'+ic("bolt")+'</div><div><b>Quick Update</b><span class="d">Nur Straßendaten und Orte</span></div><span class="du">'+ic("clock")+' ca. 40 Min</span>';
 try{$("pw").value=localStorage.getItem("hudpw")||""}catch(e){}
 // ---- Tabs ----
 function tab(id){if(!$(id))id="t1";document.querySelectorAll("#tabs a").forEach(a=>a.classList.toggle("on",a.dataset.t==id));document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.id==id));try{history.replaceState(null,"","#"+id)}catch(e){}}
@@ -193,39 +256,67 @@ async function run(ids,only){$("msg").textContent="";const[ok,j]=await post("/ap
 async function load(){try{const r=await fetch("/api/status");if(r.status==401){location.href="/admin";return}S=await r.json()}catch(e){$("res").innerHTML='<div class="box bad"><span class="ic">!</span><div><b>Server nicht erreichbar</b></div></div>';return}render()}
 const fmin=sec=>{sec=Math.max(0,Math.round(sec));return sec>=60?Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0")+" Min":sec+" Sek"};
 function result(){const s=S,e=s.ergebnis;
+ const head=(cls,icn,title,sub,extra)=>'<div class="hd2"><div class="big'+(cls?" "+cls:"")+'">'+ic(icn)+'</div><div style="flex:1;min-width:0"><h3>'+title+'</h3><div class="s">'+sub+'</div></div>'+(extra||"")+'</div>';
  if(s.state=="running"){const ago=Math.max(0,s.jetzt-(s.beat||s.started||s.jetzt)),hang=ago>s.hang_s&&!s.stop,el=s.jetzt-(s.started||s.jetzt);
   const stepBar=s.pct==null?'<div class="bar sl"><i class="ind"></i></div>':'<div class="bar sl"><i style="width:'+s.pct+'%"></i></div>';
-  const title=s.stop?"Abbruch läuft …":"Läuft: "+esc(s.current||"starte …")+" ("+s.done+" von "+s.total+")"+(s.step?" · Schritt "+s.step[0]+" von "+s.step[1]:"");
-  return'<div class="box '+(hang?"bad":"run")+'"><span class="ic">'+(hang?"⚠":"⏳")+'</span><div style="flex:1"><b>'+title+'</b>'
-   +(hang?'<small><b>Seit '+fmin(ago)+' keine Bewegung. Der Server hängt vermutlich.</b> „Abbrechen“ drücken oder auf Unraid <code>docker restart hud-updater</code>.</small>':"")
-   +'<small>'+esc(s.detail||"")+(s.pct==null?" · Fortschritt nicht messbar":"")+'</small>'+stepBar
-   +'<div class="bl"><span>Gesamt</span><b>'+s.gesamt_pct+' %</b></div><div class="bar"><i style="width:'+s.gesamt_pct+'%"></i></div>'
-   +'<div class="bl"><span>Läuft seit '+fmin(el)+'</span><span>Letzte Bewegung vor '+fmin(ago)+'</span></div>'
-   +'<div style="margin-top:10px"><button class="sm" id="bStop"'+(s.stop?" disabled":"")+'>'+(s.stop?"Abbruch läuft …":"Abbrechen")+'</button></div></div></div>'}
- if(!e)return'<div class="box"><span class="ic">•</span><div><b>Bereit</b><small>Noch kein Bau gelaufen. Nächster automatischer Lauf: '+(s.next_run?fd(s.next_run):"beim nächsten Zeitfenster")+'.</small></div></div>';
+  const title=s.stop?"Abbruch läuft …":hang?"Hängt vermutlich: "+esc(s.current||"starte …"):"Läuft: "+esc(s.current||"starte …");
+  const sub="Region "+s.done+" von "+s.total+(s.step?" · Schritt "+s.step[0]+" von "+s.step[1]:"")+(s.detail?" · "+esc(s.detail):"")+(s.pct==null?" · Fortschritt nicht messbar":"");
+  const btn='<button class="sm" id="bStop"'+(s.stop?" disabled":"")+'>'+ic("stop")+" "+(s.stop?"Abbruch läuft …":"Abbrechen")+'</button>';
+  return head(hang?"bad":"run",hang?"warn":"refresh",title,sub,btn)
+   +(hang?'<div class="box bad" style="margin-top:12px"><span class="ic">'+ic("warn")+'</span><div><b>Seit '+fmin(ago)+' keine Bewegung. Der Server hängt vermutlich.</b><small>„Abbrechen“ drücken oder auf Unraid <code>docker restart hud-updater</code>.</small></div></div>':"")
+   +'<div style="margin-top:14px">'+stepBar+'<div class="bl"><span>Dieser Schritt</span><b>'+(s.pct==null?"…":s.pct+" %")+'</b></div></div>'
+   +'<div class="bar" style="margin-top:8px"><i style="width:'+s.gesamt_pct+'%"></i></div><div class="bl"><span>Gesamt</span><b>'+s.gesamt_pct+' %</b></div>'
+   +'<div class="live">'+ic("clock")+' Läuft seit '+fmin(el)+' · letzte Bewegung vor '+fmin(ago)+(hang?"":' <span class="tag">alles in Ordnung</span>')+'</div>'}
+ if(!e)return head("stop","clock","Noch kein Lauf","Nächster automatischer Lauf: "+(s.next_run?fday(s.next_run):"beim nächsten Zeitfenster"));
  const names=id=>(s.regionen.find(r=>r.id==id)||{name:id}).name;const errs=Object.entries(e.fehler||{});
- const art=e.nur=="poi"?"Straßendaten und Orte":"Alles";
- const fertig=e.fertig+" von "+e.gesamt+" Regionen gebaut ("+art+"), Dauer "+fdur(e.dauer);
- const nxt=s.next_run?"Nächster automatischer Lauf: frühestens "+fday(s.next_run):"";
- const subs=(l1)=>'<small>'+esc(l1)+'</small><small>'+esc(fertig)+'</small>'+(nxt?'<small>'+esc(nxt)+'</small>':'');
- const wann=fwann(e.ende);
- if(e.abgebrochen)return'<div class="box"><span class="ic">■</span><div><b>Abgebrochen '+esc(wann)+'</b>'+subs("Der Lauf wurde vorzeitig beendet")+'</div></div>';
- if(errs.length)return'<div class="box bad"><span class="ic">!</span><div><b>Fertig '+esc(wann)+', aber mit Fehlern</b>'+subs("Fehler bei "+errs.length+" Region"+(errs.length==1?"":"en")+":")+errs.map(x=>"<small><b>"+esc(x[0]=="_"?"Allgemein":names(x[0]))+":</b> "+esc(x[1])+"</small>").join("")+'</div></div>';
- return'<div class="box ok"><span class="ic">✓</span><div><b>Fertig '+esc(wann)+'</b>'+subs("Alles in Ordnung ("+fvor(e.ende)+")")+'</div></div>'}
+ const art=e.nur=="poi"?"Straßen und Orte":"Alles";
+ const wann=fwann(e.ende),sub=esc(wann)+" · "+fvor(e.ende);
+ const now=Date.now()/1000;let tl="";
+ if(s.next_run&&e.ende&&s.next_run>e.ende){const pct=Math.max(0,Math.min(100,Math.round(100*(now-e.ende)/(s.next_run-e.ende)))),tage=Math.ceil((s.next_run-now)/86400),c=errs.length?"background:var(--er)":"",b=errs.length?"border-color:var(--er)":"";
+  tl='<div class="tl"><div class="line"><div class="fill" style="width:'+pct+'%;'+c+'"></div><div class="pt" style="left:0;'+b+'"></div><div class="pt now" style="left:'+pct+'%"></div><div class="pt nx" style="left:100%"></div></div>'
+   +'<div class="lbls"><div><b>'+fday(e.ende).slice(0,6)+'</b>Letzter Lauf</div><div style="text-align:center"><b>Heute</b>'+fvor(e.ende)+'</div><div style="text-align:right"><b>'+fday(s.next_run).slice(0,6)+'</b>'+(tage>0?"nächster Lauf · in "+tage+(tage==1?" Tag":" Tagen"):"nächster Lauf · fällig")+'</div></div></div>'}
+ const gebaut='<div class="note" style="margin-top:12px">Gebaut: '+esc(art)+" · "+e.fertig+" von "+e.gesamt+(e.gesamt==1?" Region":" Regionen")+" · "+fdur(e.dauer)+'</div>';
+ const errBox=errs.length?'<div class="box bad" style="margin-top:12px"><span class="ic">'+ic("warn")+'</span><div><b>Fehler bei '+errs.length+" Region"+(errs.length==1?"":"en")+'</b>'+errs.map(x=>"<small><strong>"+esc(x[0]=="_"?"Allgemein":names(x[0]))+":</strong> "+esc(x[1])+"</small>").join("")+'</div></div>':"";
+ const headRun=e.abgebrochen?head("stop","stop","Letzter Lauf abgebrochen",sub):errs.length?head("bad","warn","Letzter Lauf mit Fehlern",sub):head("","check","Letzter Lauf erfolgreich",sub);
+ if(VAR=="A"){const fact=(icn,l,v,sm)=>'<div class="fact"><div class="l">'+ic(icn)+" "+l+"</div><b>"+v+"</b><small>"+sm+"</small></div>";
+  return headRun+'<div class="facts">'+fact("clock","Dauer",fdur(e.dauer),"so lange hat der letzte Lauf gebraucht")
+   +fact("road","Gebaut",e.fertig+" von "+e.gesamt+(e.gesamt==1?" Region":" Regionen"),errs.length?"davon "+errs.length+" mit Fehler":esc(art))
+   +fact("cal","Nächster Lauf",s.next_run?"ab "+fday(s.next_run):"beim nächsten Zeitfenster","automatisch, frühestens an diesem Tag")+'</div>'+errBox}
+ if(VAR=="C"){const I=[],sc=s.scdb||{},d=s.disk||{},bj=BSJ;
+  I.push(e.abgebrochen?["w","stop","Letzter Lauf abgebrochen",esc(wann)+" · "+e.fertig+" von "+e.gesamt+(e.gesamt==1?" Region":" Regionen")+" gebaut"]
+   :errs.length?["e","warn","Letzter Lauf mit "+(errs.length==1?"einem Fehler":errs.length+" Fehlern"),esc(errs.map(x=>(x[0]=="_"?"Allgemein":names(x[0]))+": "+x[1]).join(" · "))]
+   :["","check","Letzter Lauf ohne Fehler",esc(wann)+" · "+e.fertig+" von "+e.gesamt+(e.gesamt==1?" Region":" Regionen")+" gebaut ("+esc(art)+") · "+fdur(e.dauer)]);
+  if(s.next_run){const tage=Math.ceil((s.next_run-now)/86400);I.push(tage>0?["","cal","Nächster Lauf ab "+fday(s.next_run),"automatisch, in "+tage+(tage==1?" Tag":" Tagen")]:["w","clock","Nächster Lauf ist fällig","Startet im nächsten Zeitfenster"])}
+  if(bj){if(bj.fehler)I.push(["e","cone","Baustellen: Fehler",esc(bj.fehler)]);
+   else if(bj.quelle=="none")I.push(["w","cone","Baustellen ohne Quelle","Kein automatischer Abruf"]);
+   else{const t=bj.geprueft||bj.stand;I.push(["","cone","Baustellen aktuell",t?"Zuletzt abgerufen "+fvor(t):"Noch nie abgerufen"])}}
+  if(sc.anzahl)I.push(sc.faellig?["w","road","Blitzerliste wird fällig",sc.alter_tage+" Tage alt",'<button class="sm" data-tab="t3">Blitzer-Tab</button>']:["","road","Blitzerliste aktuell",sc.alter_tage+" Tage alt · Erinnerung in "+Math.max(0,sc.erinnern_tage-sc.alter_tage)+" Tagen"]);
+  else if(sc.anzahl===0)I.push(["w","road","Keine Blitzerliste","Es gelten nur die Blitzer aus OpenStreetMap",'<button class="sm" data-tab="t3">Blitzer-Tab</button>']);
+  if(d.gesamt){const u=Math.round(100*(d.gesamt-d.frei)/d.gesamt);I.push([u>=90?"e":"","disk",u>=90?"Speicher fast voll":"Speicher in Ordnung",u+" % der Festplatte belegt · "+fb(d.frei)+" frei"])}
+  const ne=I.filter(x=>x[0]=="e").length,nw=I.filter(x=>x[0]=="w").length;
+  const hd=ne?head("bad","warn","Hier ist etwas schiefgegangen",ne==1?"Eine Meldung braucht dich.":ne+" Meldungen brauchen dich.")
+   :nw?head("run","warn",nw==1?"Eine Sache zum Ansehen":nw+" Sachen zum Ansehen","Alles läuft, es steht aber etwas an.")
+   :head("","check","Alles in Ordnung","Nichts zu tun.");
+  return hd+'<div class="todo">'+I.map(i=>'<div class="td '+i[0]+'"><div class="ic">'+ic(i[1])+'</div><div style="min-width:0"><b>'+i[2]+'</b><small>'+i[3]+'</small></div>'+(i[4]?'<div class="go">'+i[4]+'</div>':"")+'</div>').join("")+'</div>'}
+ if(e.abgebrochen)return headRun+tl+gebaut;
+ return headRun+tl+gebaut+errBox}
+function vswDraw(){document.querySelectorAll("#vsw button").forEach(b=>b.classList.toggle("on",b.dataset.v==VAR))}
+document.querySelectorAll("#vsw button").forEach(b=>b.onclick=()=>{VAR=b.dataset.v;try{localStorage.setItem("hpvar",VAR)}catch(e){}resSig="";vswDraw();if(S)render()});
+document.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("[data-tab]");if(b)tab(b.dataset.tab)});
+vswDraw();
 function regionTag(r,s){const t=regionTag0(r,s);return r.versteckt?t+' <span class="tag w" title="In der App ausgeblendet">ausgeblendet</span>':t}
 function regionTag0(r,s){if(r.fehler)return'<span class="tag e" title="'+esc(r.fehler)+'">Fehler</span>';if(s.state=="running"&&s.current==r.name)return'<span class="tag b">baut …</span>';if(r.wartet)return'<span class="tag b">wartet</span>';
  if(!r.karte_bytes)return'<span class="tag w">nicht gebaut</span>';if(!r.strassen_bytes)return'<span class="tag b">Straßendaten noch nicht gebaut</span>';return'<span class="tag">aktuell</span>'}
 function render(){const s=S,c=s.cfg;
  const rh=result();if(rh!==resSig){resSig=rh;$("res").innerHTML=rh;const st=$("bStop");if(st)st.onclick=()=>{st.disabled=true;st.textContent="Abbruch läuft …";post("/api/stop").then(load)}}
  if(s.state=="running"){$("tp").style.display="block";$("tpt").innerHTML=(s.stop?"<b>Abbruch läuft …</b>":"<b>Läuft:</b> "+esc(s.current||"")+" · "+esc((s.detail||"").slice(0,70)))+" · "+s.gesamt_pct+" %";$("tpi").style.width=s.gesamt_pct+"%"}else $("tp").style.display="none";
- $("scope").textContent=c.regions.length+" Region"+(c.regions.length==1?"":"en")+" für Updates angehakt · Tempo jetzt "+(s.limit_jetzt_mbit>0?s.limit_jetzt_mbit+" Mbit/s":"unbegrenzt")+" ("+(s.im_fenster?"im Zeitfenster":"außerhalb des Zeitfensters")+")";
+ $("scope").innerHTML='<span class="chp" title="Diese Regionen werden automatisch aktuell gehalten">'+ic("map")+" "+c.regions.length+" Region"+(c.regions.length==1?"":"en")+' <a id="goReg">ansehen</a></span><span class="chp" title="Download-Tempo gerade ('+(s.im_fenster?"im":"außerhalb des")+' Zeitfensters)">'+ic("gauge")+" "+(s.limit_jetzt_mbit>0?s.limit_jetzt_mbit+" Mbit/s":"unbegrenzt")+"</span>";
  const busy=s.state=="running"||!s.admin||!c.regions.length;$("bAll").disabled=busy;$("bPoi").disabled=busy;
  if(!s.admin)$("msg").textContent="Nur ansehen: ADMIN_PASSWORD fehlt im Container.";
  // Zahlen
  const m=s.summe||{};const kp=(a,b)=>"<div><b>"+a+"</b><span>"+b+"</span></div>";
  $("sum").innerHTML=m.regionen?[kp(nf(m.strassen),"Straßen"),kp(nf(m.mit_limit),"davon mit Tempolimit"),kp(nf(m.blitzer_osm),"Blitzer (OpenStreetMap)"),kp(nf(m.blitzer_scdb),"Blitzer (SCDB-Liste)"),kp(nf(m.ortsschilder),"Ortsschilder"),kp(nf(m.bahnuebergaenge),"Bahnübergänge"),kp(nf(m.zebrastreifen),"Zebrastreifen"),kp(nf(m.beruhigung),"Verkehrsberuhigung")].join(""):'<div class="mu" style="grid-column:1/-1">Noch keine Straßendaten gebaut. Reiter „Regionen“ → „Neu bauen“ oder oben „Nur Straßendaten und Orte“.</div>';
  $("sumnote").textContent=m.regionen?"Summe über "+m.regionen+" Region"+(m.regionen==1?"":"en")+", an den Grenzen kann etwas doppelt zählen (ca.). Orte (Tanken, Essen …): "+nf(m.orte)+".":"";
- const d=s.disk||{};$("dk").textContent="Festplatte des Servers: "+fb(d.frei)+" frei von "+fb(d.gesamt)+" · davon belegt durch Karten, Routen und Straßendaten: "+fb(s.belegt);$("dkb").style.width=(d.gesamt?Math.min(100,100*(d.gesamt-d.frei)/d.gesamt):0)+"%";
  // Regionen (nur neu zeichnen, wenn sich etwas geändert hat, damit offene Menüs nicht zuklappen)
  const sig=JSON.stringify([s.regionen,s.state,s.current,c.regions,s.regionsliste]);
  RGS=s;gfInfo(s);
@@ -318,8 +409,10 @@ async function aktiv(){if(document.hidden||!$("t1").classList.contains("on"))ret
  try{const r=await fetch("/api/admin/aktiv");if(!r.ok)return;const j=await r.json();AKJ=j;strip();
   const who=x=>esc(x.name||"Handy")+(x.profil?" · "+esc(x.profil):"")+(x.extern?" · von außen":"");
   const dl=j.downloads.map(x=>'<div style="margin:8px 0"><div class="bl" style="margin:0"><span><b>'+esc(x.datei)+'</b> · '+who(x)+(x.dev?"":" ("+esc(x.ip)+")")+'</span><b>'+(x.laeuft?x.pct+" % · "+fsp(x.speed):(x.pct>=100?"fertig ":"unterbrochen ")+fago(x.vor))+'</b></div><div class="bar sl"><i style="width:'+x.pct+'%"></i></div></div>').join("");
-  const gs=j.geraete.map(x=>who(x)+' <span class="mu">('+fago(Math.round(Date.now()/1000-x.seen))+')</span>').join("<br>");
-  $("ak").innerHTML=(dl||'<div class="note">Gerade lädt niemand etwas herunter.</div>')+'<div class="note" style="margin-top:12px"><b>Handys, die sich in den letzten 10 Minuten gemeldet haben:</b> '+(j.geraete.length?"<br>"+gs:"keine")+"</div>"}catch(e){}}
+  const n=j.geraete.length,u=new Set(j.geraete.map(x=>x.profile||"id:"+x.id)).size;$("akt").textContent=u<n?"Aktive Geräte":"Aktive User";
+  const ladend=new Set(j.downloads.filter(x=>x.laeuft).map(x=>x.dev));
+  const gs=j.geraete.map(x=>'<span class="upill'+(ladend.has(x.id)?" ld":"")+'"><i></i>'+esc(x.profile||x.name||"Gerät")+(x.profile&&x.name?' <span class="mu">· '+esc(x.name)+'</span>':'')+' <span class="mu">· '+fago(Math.max(0,Math.round(Date.now()/1000-x.seen)))+(ladend.has(x.id)?" · lädt":"")+'</span></span>').join("");
+  $("ak").innerHTML=(dl||'<div class="mu" style="font-size:13.5px">Gerade lädt niemand etwas herunter.</div>')+'<div style="margin-top:8px">'+(gs||'<span class="mu" style="font-size:13.5px">Kein Gerät hat sich in den letzten 10 Minuten gemeldet.</span>')+'</div>'}catch(e){}}
 setInterval(aktiv,3000);aktiv();
 // ---- Freunde und Live-Standort ----
 async function freunde(){if(document.hidden)return;
@@ -364,25 +457,27 @@ loadN();setInterval(loadN,10000);
 const fsh=t=>{const d=new Date(t*1000),n=new Date();return d.toLocaleString("de-DE",d.toDateString()==n.toDateString()?{timeStyle:"short"}:{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})};
 let AKJ=null,FRJ=null,BSJ=null,GLS=null;
 function strip(){const e=$("strip");if(!e||!S)return;const s=S,P=[];
- const pill=(id,lab,val,cls,bar)=>'<button class="pill '+cls+'" data-go="'+id+'"><span>'+lab+'</span><b title="'+esc(val)+'">'+esc(val)+'</b>'+(bar==null?"":'<div class="bar"><i style="width:'+bar+'%"></i></div>')+'</button>';
- const errs=s.ergebnis&&!s.ergebnis.abgebrochen?Object.keys(s.ergebnis.fehler||{}).length:0;
- if(s.state=="running")P.push(pill("upc","Maps",(s.stop?"stopping …":"syncing "+s.gesamt_pct+" %"),"run",s.gesamt_pct));
- else P.push(pill("upc","Maps",errs?"error ("+errs+")":"idle",errs?"bad":"ok"));
+ const tile=(id,icn,lab,val,cls,tip,bar)=>'<button class="nt '+cls+'" data-go="'+id+'" title="'+esc(tip||"")+'"><div class="ic">'+ic(icn)+'</div><div class="t"><span>'+lab+'</span><b>'+esc(val)+'</b>'+(bar==null?"":'<div class="bar"><i style="width:'+bar+'%"></i></div>')+'</div></button>';
+ const er=s.ergebnis,errs=er&&!er.abgebrochen?Object.keys(er.fehler||{}).length:0;
+ if(s.state=="running")P.push(tile("upc","refresh","Kartendaten",s.stop?"Bricht ab …":"Baut "+s.gesamt_pct+" %","run",(s.current||"")+(s.step?" · Schritt "+s.step[0]+" von "+s.step[1]:""),s.gesamt_pct));
+ else if(errs)P.push(tile("upc","warn","Kartendaten",errs+(errs==1?" Fehler":" Fehler"),"bad","Letzter Lauf mit Fehlern"));
+ else if(er&&er.ende&&er.abgebrochen)P.push(tile("upc","map","Kartendaten","Abgebrochen","off","Letzter Lauf wurde abgebrochen ("+fvor(er.ende)+")"));
+ else if(er&&er.ende)P.push(tile("upc","map","Kartendaten","Stand "+fday(er.ende).slice(0,6),"ok","Letzter Update-Lauf ohne Fehler ("+fvor(er.ende)+")"));
+ else P.push(tile("upc","map","Kartendaten","Noch kein Lauf","off","Es ist noch kein Update gelaufen"));
  if(BSJ){const b=BSJ;
-  if(b.state=="running")P.push(pill("bsc","Baustellen","fetching "+b.pct+" %","run",b.pct));
-  else if(b.fehler)P.push(pill("bsc","Baustellen","error","bad"));
-  else if(b.quelle=="none")P.push(pill("bsc","Baustellen","no source","off"));
-  else P.push(pill("bsc","Baustellen",b.stand?"synced "+fsh(b.stand):"never synced",b.stand?"ok":"off"))}
- if(GLS)P.push(pill("rdc","Routing",GLS.routing?"online":"starting …",GLS.routing?"ok":"run"));
- if(AKJ){const dl=AKJ.downloads.filter(x=>x.laeuft).length,n=AKJ.geraete.length;
-  P.push(pill("akc","Clients",n+" online"+(dl?" · "+dl+" loading":""),dl?"run":(n?"ok":"off")))}
- if(FRJ){const n=FRJ.teilen_jetzt.length;P.push(pill("frc","Live",n?n+" sharing":"idle",n?"run":"ok"))}
- const d=s.disk||{};if(d.gesamt){const u=Math.round(100*(d.gesamt-d.frei)/d.gesamt);P.push(pill("dkc","Storage",u+" % used",u>=90?"bad":"ok",u))}
+  if(b.state=="running")P.push(tile("bsc","cone","Baustellen","Abruf "+b.pct+" %","run","Baustellen werden gerade abgerufen",b.pct));
+  else if(b.fehler)P.push(tile("bsc","cone","Baustellen","Fehler","bad",b.fehler));
+  else if(b.quelle=="none")P.push(tile("bsc","cone","Baustellen","Keine Quelle","off","Es ist keine Quelle hinterlegt"));
+  else{const t=b.geprueft||b.stand;P.push(tile("bsc","cone","Baustellen",t?fvor(t):"Nie abgerufen",t?"ok":"off","Zuletzt abgerufen"))}}
+ if(GLS)P.push(tile("rdc","route","Routing",GLS.routing?"Bereit":"Startet …",GLS.routing?"ok":"run","Der Server kann Routen für die Handys rechnen"));
+ if(AKJ){const g=AKJ.geraete,n=g.length,u=new Set(g.map(x=>x.profile||"id:"+x.id)).size,dl=AKJ.downloads.filter(x=>x.laeuft).length;
+  P.push(tile("akc","phone",u<n?"Geräte":"User",n+" aktiv",dl?"run":(n?"ok":"off"),n+" Gerät"+(n==1?"":"e")+" von "+u+" User"+(u==1?"":"n")+" haben sich in den letzten 10 Minuten gemeldet"+(dl?", "+dl+" lädt gerade Daten":"")))}
+ if(FRJ){const n=FRJ.teilen_jetzt.length;P.push(tile("frc","live","Live-Standort",n+" aktiv",n?"run":"ok",n?n+" Handy"+(n==1?" teilt":"s teilen")+" gerade den Standort":"Kein Handy teilt gerade seinen Standort"))}
+ const d=s.disk||{};if(d.gesamt){const u=Math.round(100*(d.gesamt-d.frei)/d.gesamt);P.push(tile("rdc","disk","Speicher",u+" % belegt",u>=90?"bad":"ok",fb(d.frei)+" frei von "+fb(d.gesamt)+" · Karten, Routen und Straßendaten belegen "+fb(s.belegt),u))}
  const h=P.join("");if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}}
-document.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest(".pill");if(!b)return;const id=b.dataset.go;if(id=="frc")tab("t4");else tab("t1");setTimeout(()=>{const x=$(id);if(x)x.scrollIntoView({behavior:"smooth",block:"start"})},50)});
+document.addEventListener("click",ev=>{if(ev.target.closest&&ev.target.closest("#goReg")){tab("t2");return}const b=ev.target.closest&&ev.target.closest(".nt");if(!b)return;const id=b.dataset.go;if(id=="frc")tab("t4");else tab("t1");setTimeout(()=>{const x=$(id);if(x)x.scrollIntoView({behavior:"smooth",block:"start"})},50)});
 // ---- Kennzahlen oben ----
-async function glance(){try{const s=await(await fetch("/api/stats")).json();if(s.fehler)return;GLS=s;strip();const g=[[s.regionen_bereit+" / "+s.regionen_gesamt,"Regionen bereit"],[s.laender,"Länder"],[fb(s.bytes),"Daten auf dem Server"],[s.profile,"Profile (User)"],[s.routing?"online":"startet …","Routenberechnung"]];
- $("gl").innerHTML=g.map(x=>'<div class="kpi"><b>'+x[0]+"</b><span>"+x[1]+"</span></div>").join("")}catch(e){}}
+async function glance(){try{const s=await(await fetch("/api/stats")).json();if(s.fehler)return;GLS=s;strip();}catch(e){}}
 // ---- Blitzer (SCDB) ----
 const fsz=n=>n>=1e6?(n/1e6).toFixed(1)+" MB":(n/1e3).toFixed(0)+" kB";
 function scRender(){const c=S&&S.scdb;if(!c)return;
@@ -430,7 +525,8 @@ document.querySelectorAll("#tabs a").forEach(a=>a.addEventListener("click",()=>s
 async function bsLoad(){try{const r=await fetch("/api/admin/baustellen",{headers:{"X-Admin-Password":$("pw").value}});if(!r.ok)return;const j=await r.json();BSJ=j;strip();$("bsl").textContent=(j.quelle=="live"?"Letzter Abruf: "+(j.geprueft?fd(j.geprueft):"noch nie")+" · Quelle: Mobilithek":j.quelle=="test"?"Kein Abo hinterlegt, es gilt die Testdatei (kein automatischer Abruf).":"Keine Quelle hinterlegt (kein automatischer Abruf).");
  const run=j.state=="running";$("bsbar").style.display=run?"block":"none";$("bsi").style.width=j.pct+"%";$("bsStop").style.display=run?"inline-block":"none";$("bsGo").disabled=run;
  const q={live:"Mobilithek (Abo)",test:"Testdatei",none:"keine"}[j.quelle]||j.quelle;
- let h='<div class="stats"><div><b>'+nf(j.n)+'</b><span>Meldungen</span></div><div><b>'+nf(j.n_gesperrt)+'</b><span>davon Sperrungen</span></div><div><b>'+nf(j.geom)+'</b><span>mit echter Straße</span></div></div>';
+ let h='<div class="mini"><div><b>'+nf(j.n)+'</b><span>Meldungen</span></div><div><b>'+nf(j.n_gesperrt)+'</b><span>Sperrungen</span></div><div><b>'+nf(j.geom)+'</b><span>mit echter Straße</span></div></div>';
+ const bt=$("bst");const t0=j.geprueft||j.stand;bt.textContent=run?"läuft …":j.fehler?"Fehler":t0?fvor(t0):"nie abgerufen";bt.className="tag "+(run?"b":j.fehler?"e":t0?"":"w");
  h+='<div class="note">Quelle: <b>'+esc(q)+'</b>'+(j.stand?" · Stand der Liste: "+fd(j.stand)+(j.letzte_quelle=="test"?" (Testdaten von "+fday(j.ref)+")":""):" · noch keine Liste")+(j.geprueft?" · zuletzt geprüft: "+fd(j.geprueft):"")+(j.bytes?" · "+fb(j.bytes):"")+"</div>";
  if(run)h+='<div class="note"><b>'+esc(j.text||"läuft …")+"</b> ("+j.pct+" %)</div>";
  if(j.fehler&&!run)h+='<div class="note er">Letzter Fehler: '+esc(j.fehler)+"</div>";

@@ -47,7 +47,8 @@ assign initialcost switch route=ferry 20000 0
 #
 assign isresidentialorliving = or highway=residential|living_street living_street=yes
 
-assign ismotorway = or highway=motorway|motorway_link motorroad=yes
+# nur echte Autobahnen; Kraftfahrstrassen (motorroad=yes, z. B. B20, B85) zaehlen nicht, Motorraeder duerfen dort fahren
+assign ismotorway = highway=motorway|motorway_link
 
 assign istoll = toll=yes
 
